@@ -281,3 +281,43 @@ describe('a stored document the history checks cannot read (sprint review)', () 
     expect(problems[0]!.fix).toMatch(/repairs only the stored document's shape errors/);
   });
 });
+
+describe('a read-only cell takes no new assertion; a lock stays policy (#205)', () => {
+  const readOnlyCell = (over: Record<string, unknown> = {}) => analysis({
+    cells: [{
+      alternativeId: 'x', criterionId: 'c', measure: 'score', readOnly: true,
+      assertions: [score('s1', 3, { criteriaVersion: '3', independence: 'independent' })],
+      ...over,
+    }],
+  });
+  const withAssertion = (a: Analysis, id: string): Analysis => ({
+    ...a, cells: a.cells.map((c) => ({ ...c, assertions: [...c.assertions, score(id, 4, { criteriaVersion: '3', independence: 'independent' })] })),
+  } as Analysis);
+
+  it('refuses a new assertion in a cell that was read-only', () => {
+    const before = readOnlyCell();
+    const problems = revisionProblems(before, withAssertion(before, 's2'));
+    expect(problems.map((p) => p.message).join()).toMatch(/s2.*read-only/);
+  });
+
+  it('refuses it through the store, leaving the document unchanged', async () => {
+    const before = readOnlyCell();
+    await rejects(before, withAssertion(before, 's2'), /read-only/);
+  });
+
+  const open = () => analysis({
+    cells: [{ alternativeId: 'x', criterionId: 'c', measure: 'score', assertions: [score('s1', 3, { criteriaVersion: '3', independence: 'independent' })] }],
+  });
+
+  it('allows a new assertion in a cell that is not read-only, and leaves an untouched read-only cell alone', () => {
+    const o = open();
+    expect(revisionProblems(o, withAssertion(o, 's2'))).toEqual([]);
+    const before = readOnlyCell();
+    expect(revisionProblems(before, { ...before, criteriaVersion: '3' })).toEqual([]);
+  });
+
+  it('does not refuse a write to a locked analysis: a lock is policy, for the host to authorize', () => {
+    const before = { ...open(), locked: true } as Analysis;
+    expect(revisionProblems(before, withAssertion(before, 's2'))).toEqual([]);
+  });
+});

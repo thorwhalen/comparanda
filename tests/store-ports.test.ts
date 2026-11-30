@@ -145,6 +145,7 @@ describe('every editable affordance is derived from getCapabilities', () => {
       'src/core/schema/analysis.ts', // Analysis.locked -- the same
       'src/core/affordances.ts',     // cellPolicy and documentPolicy, the readers of those declarations (#52, #72)
       'src/store/index.ts',          // cellAffordanceOf, where that policy meets capabilities
+      'src/core/revision.ts',        // the write path refuses a new assertion in a read-only cell (#205, ADR-0011 amendment of 2026-11-30)
     ]);
     const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
       const p = join(dir, name);
