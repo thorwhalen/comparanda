@@ -155,6 +155,8 @@ Request 3 (#63) keeps rejected criteria in the analysis so "why isn't X in here?
 
 **A target on any other code is allowed on purpose.** An `out-of-scope` reject that names a criterion in the document passes. The companion repo refuses that pairing, but the only warning channel here is `completeness`, and a stray target is not unfinished work, while the `schema` family is always an error. Allowing it is the reversible choice: a later rule can tighten it, whereas an error now would reject documents that may have a reason to point at a related criterion.
 
+**Settled 2026-11-30 (#349): the two repos keep differing, and the rule stays as written.** comparanda is the reader of the contract and validates tolerantly: a resolvable `mergedIntoId` on another reject code is harmless data, and the v2 artifact already says "optional otherwise". The companion repo, as the writer, stays strict. No schema change, so schema version 2 is frozen as it stands. A later warning rule is additive and would not need a version.
+
 **A stored document with a `merged` reject and no target stops validating.** No migration can repair it, because only the author knows which criterion absorbed the reject; the fix is to add `mergedIntoId` by hand or change the code. The companion repo always writes a target on its merges, so no document it produced is affected.
 
 ## Amendments — citation
