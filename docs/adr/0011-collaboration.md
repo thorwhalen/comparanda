@@ -370,6 +370,17 @@ Clause 5 says that where "the analysis is locked, an edit becomes a *proposal*",
 
 Who may do any of these is the host's question (ADR-0012), asked through `authorize` with the edit named and, where known, its target. It is not the lock's question. Whether the backend accepts the write at all is the provider's capability (ADR-0006 clause 3), asked first. `editAffordances` in `comparanda/store` composes the three in that order, and is the only reading of editability the view may use (boundary rule `view-edits-through-store`).
 
+### 2026-11-30 — The write path enforces a read-only cell, and leaves a lock to the host (#205)
+
+- **Status:** accepted
+- **Date:** 2026-11-30
+
+`Analysis.locked` and `Cell.readOnly` were read only by the affordance layer, so a write that bypassed the view was stored either way. They differ in kind, so the write path treats them differently.
+
+**`Cell.readOnly` is enforced on write.** A read-only cell is a property of the data. `revisionProblems` refuses a new assertion in a cell that was read-only in the document before the write, so the violation is structurally impossible and costs no second write.
+
+**`Analysis.locked` stays policy.** A lock is meant to be lifted by an ordinary write (`changeLock`), so refusing at the write path would only force a second write. Who may make a direct write to a locked analysis is the host's `authorize` (ADR-0012), exactly as the previous amendment says. The in-memory source's docstring now states which of the two it enforces.
+
 ### 2026-10-20 — clause 6 is a port: versioned writes and `WriteConflict` (#109)
 
 `VersionedAnalysisSource` extends `AnalysisSource` with `getVersioned(id)` and `updateIfVersion(id, data, expectedVersion)`; `versionedAnalysisSource` is the in-memory implementation, and a deployed source implements the same port over its store's etag or revision. A write against a stale version is rejected with a `WriteConflict` carrying the current document, what was attempted, and the top-level fields each side changed (`theirChanges`, `yourChanges`, `overlap`), with a message written for the person. Nothing is merged, including writes to different fields: the clause says conflicts are shown, not resolved by machine. Plain `update` stays and moves the version, so it is the unchecked path; `mountMatrix`'s thread writes use the checked path whenever the source offers it. Versions are per source instance and not part of the schema.
