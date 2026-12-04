@@ -4,7 +4,7 @@
  * Validation answers "is this document well-formed and honest". A write needs a
  * second question answered -- "does this *change* rewrite history" -- which no
  * single document can answer, because it is about the difference between two.
- * Five families, each owned by its own module and composed here so that a
+ * Six families, each owned by its own module and composed here so that a
  * provider runs one function and cannot forget one:
  *
  * - `criteriaRevisionProblems`: a criterion's meaning changed without the set
@@ -16,7 +16,11 @@
  * - `annotationHistoryProblems`: a thread, comment or suggestion was removed or
  *   rewritten in place (#204);
  * - `removedEntityProblems`: an alternative or group something refers to was
- *   removed rather than tombstoned (#204).
+ *   removed rather than tombstoned (#204);
+ * - `readOnlyCellProblems`: a new assertion in a cell that was declared
+ *   read-only (#205). `Analysis.locked` is deliberately not here: a lock is
+ *   lifted by an ordinary write, so who may write while it holds is the host's
+ *   `authorize`, not this check.
  *
  * And the validator, counted **by difference**: a write is refused for an error
  * it introduces, never for one already in the document -- otherwise one stored
@@ -87,6 +91,7 @@ export function revisionProblems(before: Analysis, after: unknown): RevisionProb
       ...tombstonedGroupProblems(b, a),
       ...annotationHistoryProblems(b, a),
       ...removedEntityProblems(b, a),
+      ...readOnlyCellProblems(b, a),
       ...newValuesOffScale(b, a),
       ...introduced,
     ];
@@ -98,6 +103,36 @@ export function revisionProblems(before: Analysis, after: unknown): RevisionProb
       fix: 'first make a write that repairs only the stored document\'s shape errors.',
     }];
   }
+}
+
+/**
+ * A new assertion in a cell that `before` declared read-only. A read-only cell
+ * is a property of the data, so the write is refused here and the violation is
+ * structurally impossible, with no second write to lift anything (#205).
+ * Existing assertions are not this check's concern: `scoreHistoryProblems`
+ * owns them.
+ */
+function readOnlyCellProblems(before: Pick<Analysis, 'cells'>, after: Pick<Analysis, 'cells'>): RevisionProblem[] {
+  const problems: RevisionProblem[] = [];
+  const locked = new Map<string, Set<string>>();
+  for (const c of before.cells ?? []) {
+    if (!c.readOnly) continue;
+    const key = cellKey(c.alternativeId, c.criterionId, c.measure);
+    locked.set(key, new Set([...(locked.get(key) ?? []), ...(c.assertions ?? []).map((s) => s.id)]));
+  }
+  after.cells?.forEach((c, i) => {
+    const known = locked.get(cellKey(c.alternativeId, c.criterionId, c.measure));
+    if (!known) return;
+    (c.assertions ?? []).forEach((s, j) => {
+      if (known.has(s.id)) return;
+      problems.push({
+        path: `cells[${i}].assertions[${j}]`,
+        message: `assertion "${s.id}" is new in the cell ${c.alternativeId} x ${c.criterionId} (${c.measure}), which is declared read-only.`,
+        fix: 'write to a cell that is not read-only, or make a write that first clears readOnly on this cell (and adds nothing to it).',
+      });
+    });
+  });
+  return problems;
 }
 
 function errorsOf(doc: unknown): ValidationProblem[] {

@@ -359,10 +359,13 @@ export function oneItemProvider<T extends { id: string }>(
  *
  * `update` refuses what `revisionProblems` refuses: a change that rewrites what
  * a criterion means without moving the criteria-set version (#62), moves or
- * edits a stored score, attaches anything to a tombstoned group, or introduces
- * a validation error -- the rules a view consults through the affordance layer
- * are the validator's, so a write that bypassed the view still meets them
- * (#165). The write path is where a silent rewrite has to stop, because once
+ * edits a stored score, attaches anything to a tombstoned group, adds an
+ * assertion to a `Cell.readOnly` cell (#205), or introduces a validation error
+ * -- the rules a view consults through the affordance layer are the
+ * validator's, so a write that bypassed the view still meets them (#165).
+ * `Analysis.locked` is the exception: it is policy, lifted by an ordinary
+ * write (`changeLock`), so a direct write to a locked analysis is stored and
+ * who may make one is the host's `authorize`, not this path. The write path is where a silent rewrite has to stop, because once
  * stored, nothing in the document says it happened. An error already in the
  * document does not block an unrelated write; warnings never block.
  *
