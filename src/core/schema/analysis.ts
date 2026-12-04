@@ -8,6 +8,7 @@
  * the authorship metadata every value carries (ADR-0002).
  */
 import * as z from 'zod/mini';
+import { SavedView, ViewSequence } from './views.js';
 import {
   Alternative, Criterion, Group, InapplicableBlock, RejectedCriterion, Aliases, ALIAS_PAIRS,
   measurementFor,
@@ -100,6 +101,14 @@ export const Analysis = z.strictObject({
 
   alternatives: z._default(z.array(Alternative), []),
   criteria: z._default(z.array(Criterion), []),
+  /**
+   * The views kept beside the analysis, for everyone who reads it (#384): shared and locked views, never personal
+   * ones, which stay in their owner's provider. Absent means none are kept; it travels in the mailed file, which is
+   * how a lock does (ADR-0007 clause 3).
+   */
+  savedViews: z.optional(z.array(SavedView)),
+  /** Named walks through `savedViews`; each step names a shared view kept here (ADR-0007 clause 3). */
+  viewSequences: z.optional(z.array(ViewSequence)),
   groups: z._default(z.array(Group), []),
   inapplicable: z._default(z.array(InapplicableBlock), []),
   rejectedCriteria: z._default(z.array(RejectedCriterion), []),
@@ -213,6 +222,7 @@ export const RULE_SOURCES = Object.freeze({
   'supersession-resolves': 'ADR-0011',
   'supersession-acyclic': 'ADR-0011',
   'depends-on-resolves': 'ADR-0031',
+  'saved-views-resolve': 'ADR-0007',
   // A stored value the measurement does not admit: the affordance layer
   // refuses the same value through the same function (ADR-0004).
   'value-admitted': 'ADR-0004',
@@ -458,6 +468,8 @@ export function validateAnalysis(
     ['alternatives', a.alternatives], ['criteria', a.criteria], ['groups', a.groups],
     // A thread or suggestion is acted on by id: with two, reply and resolve reach the first (#204).
     ['threads', a.threads], ['suggestions', a.suggestions],
+    // A view and a sequence share one id space, as the store's own check does (#384).
+    ['savedViews and viewSequences', [...(a.savedViews ?? []), ...(a.viewSequences ?? [])]],
     ...a.threads.map((t, i) => [`threads[${i}].comments`, t.comments] as const),
   ] as const) {
     const seen = new Set<string>();
@@ -471,6 +483,29 @@ export function validateAnalysis(
       seen.add(item.id);
     }
   }
+
+  // Saved views kept in the document are shared or locked and this analysis's (#384, ADR-0007 clause 3). A sequence
+  // step naming a view that is not here is not refused: a deleted view renders as a broken step (clause 4).
+  (a.savedViews ?? []).forEach((v, i) => {
+    if (v.mode === 'personal' || v.analysisId !== a.id) {
+      err(
+        'saved-views-resolve', `savedViews[${i}]`,
+        v.mode === 'personal'
+          ? `view "${v.id}" is personal, and a personal view stays with its owner, never in the document`
+          : `view "${v.id}" arranges analysis "${v.analysisId}", not this one ("${a.id}")`,
+        'keep it in its owner\'s provider, or save it as shared or locked for this analysis.',
+      );
+    }
+  });
+  (a.viewSequences ?? []).forEach((q, i) => {
+    if (q.analysisId !== a.id) {
+      err(
+        'saved-views-resolve', `viewSequences[${i}]`,
+        `sequence "${q.id}" walks the views of analysis "${q.analysisId}", not this one ("${a.id}")`,
+        'keep it with that analysis, or make it a sequence of this one.',
+      );
+    }
+  });
 
   a.criteria.forEach((c, i) => {
     const declared = Object.entries(c.measurements);

@@ -29,46 +29,12 @@
 import * as z from 'zod/mini';
 
 import { hostAnswer, type Affordance } from './affordances.js';
+import { SAVED_VIEW_MODES, SavedView, SavedViewEvent, ViewSequence, ViewStep, type SavedViewMode } from './schema/views.js';
 import { dirtyDimensions, snapshotOf, ViewState, type Dimension, type SavedViewState } from './view-state.js';
 
-export const SAVED_VIEW_MODES = ['personal', 'shared', 'locked'] as const;
-export type SavedViewMode = (typeof SAVED_VIEW_MODES)[number];
+export { SAVED_VIEW_MODES, SavedView, SavedViewEvent, ViewSequence, ViewStep };
+export type { SavedViewMode };
 
-/** Every change to a saved view, attributed: what an unlock is recorded as, like any other change (ADR-0011). */
-export const SavedViewEvent = z.strictObject({
-  act: z.enum(['created', 'renamed', 'updated', 'locked', 'unlocked']),
-  by: z.string(),
-  at: z.string(),
-});
-export type SavedViewEvent = z.infer<typeof SavedViewEvent>;
-
-/** A saved view: a name, a mode, an owner, the arrangement without the session, and its history. */
-export const SavedView = z.strictObject({
-  id: z.string(),
-  /** The analysis it arranges. */
-  analysisId: z.string(),
-  name: z.string().check(z.trim(), z.minLength(1)),
-  mode: z.enum(SAVED_VIEW_MODES),
-  /** Who saved it first: a personal view's only reader. */
-  ownerId: z.string(),
-  /** The arrangement: no session, so a cursor position can never mark it modified (ADR-0007, 2026-08-21). */
-  snapshot: z.omit(ViewState, { session: true }),
-  events: z.array(SavedViewEvent),
-});
-export type SavedView = z.infer<typeof SavedView>;
-
-/** A step of a sequence: a saved view's id, and an optional caption. Nothing more (ADR-0007 clause 4). */
-export const ViewStep = z.strictObject({ viewId: z.string(), caption: z.optional(z.string()) });
-export type ViewStep = z.infer<typeof ViewStep>;
-
-/** A named, ordered walk through saved views. */
-export const ViewSequence = z.strictObject({
-  id: z.string(),
-  analysisId: z.string(),
-  name: z.string().check(z.trim(), z.minLength(1)),
-  steps: z.array(ViewStep),
-});
-export type ViewSequence = z.infer<typeof ViewSequence>;
 
 /** Who acted, and when: every write is attributed. */
 export interface Act { by: string; at: string }

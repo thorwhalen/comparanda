@@ -98,6 +98,7 @@ It exercises what the clean example does not:
 - a **round**: Berlin's three winter-daylight raters scored in one blind round (`feedback: none`, `attribution: anonymous`), and their assertions carry its `roundId`;
 - an **open suggestion** on the Taipei winter-daylight cell, proposing as a full assertion the score its `not-assessed` blank is waiting for;
 - `Assertion.dependsOn` at its three states (#390): two criteria named on the Lisbon rent score, `[]` (asked, none) on the other Lisbon rent assertion, and absent everywhere else;
+- views kept beside the analysis (#384): a **locked** view and a **shared** one, and a sequence over the shared one; no personal view, which never enters the document;
 - a citation that records what it was **derived from**: the news report on Berlin rents names the rent index it summarises.
 
 These four, with everything above, are the fields schema v1 pulled forward to avoid a later migration; `tests/schema-v1-freeze.test.ts` fails if the fixture stops carrying one (`docs/schema-v1.md`).
