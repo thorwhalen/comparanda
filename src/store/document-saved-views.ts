@@ -21,12 +21,132 @@ import { DEFAULT_CAPABILITIES, type DataProvider } from '@zodal/store';
 import type { Analysis } from '../core/schema/analysis.js';
 import type { SavedView, ViewSequence } from '../core/saved-views.js';
 import { capabilitiesOf, READ_ONLY_CAPABILITIES, type AnalysisSource } from './index.js';
-import { isVersioned, markVersioned, WriteConflict, type VersionedCollection } from './versioned-source.js';
+import { isVersioned, markVersioned, WriteConflict, type VersionedAnalysisSource, type VersionedCollection } from './versioned-source.js';
 
 /** The two collections the document carries. */
 export interface DocumentSavedViews {
   shared: VersionedCollection<SavedView>;
   sequences: VersionedCollection<ViewSequence>;
+}
+
+/** How many times a write is retried against what a conflict says the document now is. */
+const RETRIES = 3;
+
+/**
+ * The shared views and the sequences of `source`'s document, for `savedViewStore({ shared, sequences })`.
+ *
+ * Over a source that versions (`versionedAnalysisSource`, or a host's own port) the collections are versioned too, and
+ * a write is checked against the version its writer read. Over one that does not, they are plain providers, written
+ * one at a time in this page, and `savedViewStore` versions them as it does any plain provider (`asVersioned`, which
+ * refuses a source other pages also write: that one must version itself).
+ */
+export function documentSavedViews(source: VersionedAnalysisSource): DocumentSavedViews;
+export function documentSavedViews(source: AnalysisSource): { shared: DataProvider<SavedView>; sequences: DataProvider<ViewSequence> };
+export function documentSavedViews(source: AnalysisSource): { shared: DataProvider<SavedView>; sequences: DataProvider<ViewSequence> } {
+  return {
+    shared: documentCollection<SavedView>(source, 'savedViews'),
+    sequences: documentCollection<ViewSequence>(source, 'viewSequences'),
+  };
+}
+
+type Field = 'savedViews' | 'viewSequences';
+
+function documentCollection<T extends { id: string }>(source: AnalysisSource, field: Field): VersionedCollection<T> {
+  const versioned = isVersioned(source);
+  const copy = (x: T): T => structuredClone(x);
+  const recordsOf = (analysis: Analysis) => ((analysis[field] ?? []) as unknown as T[]);
+  const missing = (id: string) => new Error(`no record "${id}" is kept in this document.`);
+  const found = (held: readonly T[], id: string) => held.find((x) => x.id === id) ?? (() => { throw missing(id); })();
+  const replace = (held: readonly T[], id: string, data: Partial<T>) => held.map((x) => (x.id === id ? { ...x, ...data, id } : x));
+  let documentId: Promise<string> | undefined;
+  const idOf = () => (documentId ??= source.getList({}).then((l) => l.data[0]!.id));
+
+  /** The document and the version it is at, from one read, so the two always belong together. */
+  const read = async (): Promise<{ id: string; analysis: Analysis; version: number }> => {
+    const id = await idOf();
+    if (isVersioned(source)) {
+      const { item, version } = await source.getVersioned(id);
+      return { id, analysis: item, version };
+    }
+    return { id, analysis: await source.getOne(id), version: 0 };
+  };
+
+  /** Plain sources: one operation at a time, so two writes of this page never read the same list. */
+  let queue: Promise<unknown> = Promise.resolve();
+  const serial = <R>(op: () => Promise<R>): Promise<R> => {
+    const step = queue.then(op, op);
+    queue = step.catch(() => undefined);
+    return step;
+  };
+
+  /**
+   * Apply `change` to the records and store them. `expected` is the version a checked writer read; an unchecked one
+   * is held to whatever it reads. A conflict is the document having moved: when nobody touched these records (the
+   * conflict says which fields moved) the change is made again on the document the conflict carries and written
+   * against its version, because nothing of anyone's can be lost by that. When these records moved too, a checked
+   * writer is told (the conflict, worded for the views), and an unchecked one writes on the new state.
+   */
+  const run = async <R>(change: (held: T[]) => { result: R; next: T[] }, expected?: number): Promise<{ result: R; version: number }> => {
+    let { id, analysis, version } = await read();
+    let want = expected ?? version;
+    let held = recordsOf(analysis);
+    for (let attempt = 0; ; attempt += 1) {
+      const { result, next } = change(held);
+      const data = { [field]: next } as Partial<Analysis>;
+      if (!isVersioned(source)) { await source.update!(id, data); return { result, version: 0 }; }
+      try {
+        return { result, version: (await source.updateIfVersion(id, data, want)).version };
+      } catch (e) {
+        if (!(e instanceof WriteConflict) || e.current === undefined || attempt >= RETRIES) throw e;
+        const untouched = !e.theirChanges.includes(field) && !e.incomplete;
+        if (!untouched && expected !== undefined) {
+          throw new WriteConflict<Analysis>({ ...e, what: 'the views kept in this document' });
+        }
+        held = recordsOf(e.current as Analysis);
+        want = e.actualVersion;
+      }
+    }
+  };
+  const write = <R>(change: (held: T[]) => { result: R; next: T[] }, expected?: number) =>
+    versioned ? run(change, expected) : serial(() => run(change));
+
+  const updateOne = (id: string, data: Partial<T>) => (held: T[]) => {
+    found(held, id);
+    const next = replace(held, id, data);
+    return { result: copy(found(next, id)), next };
+  };
+  const removeOne = (id: string) => (held: T[]) => { found(held, id); return { result: undefined, next: held.filter((x) => x.id !== id) }; };
+  const removeMany = (ids: readonly string[]) => (held: T[]) => ({ result: undefined, next: held.filter((x) => !ids.includes(x.id)) });
+
+  const provider: VersionedCollection<T> = {
+    getList: async () => { const { analysis } = await read(); const held = recordsOf(analysis); return { data: held.map(copy), total: held.length }; },
+    getOne: async (id) => copy(found(recordsOf((await read()).analysis), id)),
+    create: async (data) => (await write((held) => {
+      const item = data as T;
+      if (!item.id || held.some((x) => x.id === item.id)) throw new Error(`a record needs an id of its own; "${String(item.id)}" is not one.`);
+      return { result: copy(item), next: [...held, copy(item)] };
+    })).result,
+    update: async (id, data) => (await write(updateOne(id, data))).result,
+    updateMany: async (ids, data) => (await write((held) => {
+      const next = held.map((x) => (ids.includes(x.id) ? { ...x, ...data, id: x.id } : x));
+      return { result: next.filter((x) => ids.includes(x.id)).map(copy), next };
+    })).result,
+    delete: async (id) => void await write(removeOne(id)),
+    deleteMany: async (ids) => void await write(removeMany(ids)),
+    getVersioned: async (id) => { const { analysis, version } = await read(); return { item: copy(found(recordsOf(analysis), id)), version }; },
+    updateIfVersion: async (id, data, expected) => {
+      const { result, version } = await write(updateOne(id, data), expected);
+      return { item: result, version };
+    },
+    deleteIfVersion: async (id, expected) => void await write(removeOne(id), expected),
+    // Adding or removing a view is an update of the document, so one answer covers all three.
+    getCapabilities: () => {
+      const { canUpdate } = capabilitiesOf(source);
+      return { ...DEFAULT_CAPABILITIES, canCreate: canUpdate, canUpdate, canDelete: canUpdate, canBulkUpdate: canUpdate, canBulkDelete: canUpdate, realtime: false };
+    },
+  };
+  // Only a source that versions makes versioned collections; over any other the store versions them itself.
+  return (versioned ? markVersioned(provider) : provider) as VersionedCollection<T>;
 }
 
 /**
@@ -50,88 +170,3 @@ export function frozenDocumentSavedViews(analysis: Pick<Analysis, 'savedViews' |
   return { shared: over<SavedView>(analysis.savedViews), sequences: over<ViewSequence>(analysis.viewSequences) };
 }
 
-/** How many times a write is retried when the only change since it was read was elsewhere in the document. */
-const RETRIES = 3;
-
-export function documentSavedViews(source: AnalysisSource): DocumentSavedViews {
-  return {
-    shared: documentCollection<SavedView>(source, 'savedViews'),
-    sequences: documentCollection<ViewSequence>(source, 'viewSequences'),
-  };
-}
-
-function documentCollection<T extends { id: string }>(
-  source: AnalysisSource, field: 'savedViews' | 'viewSequences',
-): VersionedCollection<T> {
-  const missing = (id: string) => new Error(`no record "${id}" is kept in this document.`);
-  const copy = (x: T): T => structuredClone(x);
-  /** The document as it stands, its records of this collection, and the version they were read at. */
-  const read = async () => {
-    const analysis = (await source.getList({})).data[0]!;
-    const held = ((analysis[field] ?? []) as unknown as T[]);
-    const version = isVersioned(source) ? (await source.getVersioned(analysis.id)).version : 0;
-    return { analysis, held, version };
-  };
-  /** Store `next` as the field, against `version` when the source checks versions. */
-  const write = (analysis: Analysis, next: T[], version: number) => {
-    const data = { [field]: next } as Partial<Analysis>;
-    return isVersioned(source) ? source.updateIfVersion(analysis.id, data, version) : source.update(analysis.id, data);
-  };
-  /**
-   * Apply `change` to the records as they stand and store the result. Unchecked callers get the latest document each
-   * time; a checked one (`expected`) is held to the version it read.
-   */
-  const run = async <R>(change: (held: T[]) => { result: R; next: T[] }, expected?: number): Promise<R> => {
-    for (let attempt = 0; ; attempt += 1) {
-      const { analysis, held, version } = await read();
-      if (expected !== undefined && version !== expected) {
-        throw staleError(analysis.id, expected, version);
-      }
-      const { result, next } = change(held);
-      try {
-        await write(analysis, next, version);
-        return result;
-      } catch (e) {
-        // Retried only for a write nobody's change to these records could have raced.
-        const elsewhere = e instanceof WriteConflict && !e.theirChanges.includes(field) && !e.incomplete;
-        if (!elsewhere || expected !== undefined || attempt >= RETRIES) throw e;
-      }
-    }
-  };
-  const staleError = (id: string, expected: number, actual: number) => new WriteConflict<Analysis>({
-    id, expectedVersion: expected, actualVersion: actual, current: undefined, attempted: {}, theirChanges: [], yourChanges: [field],
-    what: 'the views kept in this document',
-  });
-  const found = (held: T[], id: string) => held.find((x) => x.id === id) ?? (() => { throw missing(id); })();
-  const replace = (held: T[], id: string, data: Partial<T>) => held.map((x) => (x.id === id ? { ...x, ...data, id } : x));
-
-  const provider: VersionedCollection<T> = {
-    getList: async () => { const { held } = await read(); return { data: held.map(copy), total: held.length }; },
-    getOne: async (id) => copy(found((await read()).held, id)),
-    create: (data) => run((held) => {
-      const item = data as T;
-      if (!item.id || held.some((x) => x.id === item.id)) throw new Error(`a record needs an id of its own; "${String(item.id)}" is not one.`);
-      return { result: copy(item), next: [...held, copy(item)] };
-    }),
-    update: (id, data) => run((held) => {
-      found(held, id);
-      const next = replace(held, id, data);
-      return { result: copy(found(next, id)), next };
-    }),
-    updateMany: async (ids, data) => { const out: T[] = []; for (const id of ids) out.push(await provider.update(id, data)); return out; },
-    delete: (id) => run((held) => { found(held, id); return { result: undefined, next: held.filter((x) => x.id !== id) }; }),
-    deleteMany: async (ids) => { for (const id of ids) await provider.delete(id); },
-    getVersioned: async (id) => { const { held, version } = await read(); return { item: copy(found(held, id)), version }; },
-    updateIfVersion: async (id, data, expected) => ({
-      item: await run((held) => { found(held, id); const next = replace(held, id, data); return { result: copy(found(next, id)), next }; }, expected),
-      version: (await read()).version,
-    }),
-    deleteIfVersion: (id, expected) => run((held) => { found(held, id); return { result: undefined, next: held.filter((x) => x.id !== id) }; }, expected),
-    // Adding or removing a view is an update of the document, so one answer covers all three.
-    getCapabilities: () => {
-      const { canUpdate } = capabilitiesOf(source);
-      return { ...DEFAULT_CAPABILITIES, canCreate: canUpdate, canUpdate, canDelete: canUpdate, canBulkUpdate: canUpdate, canBulkDelete: canUpdate, realtime: false };
-    },
-  };
-  return markVersioned(provider as VersionedCollection<T> & DataProvider<T>);
-}

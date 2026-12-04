@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { Analysis } from '../src/core/schema/analysis.js';
 import { initialViewState, setEncoding } from '../src/core/view-state.js';
 import {
-  documentSavedViews, frozenDocumentSavedViews, inMemoryAnalysisSource, markVersioned, memoryCollection, savedViewStore, versionedAnalysisSource,
+  documentSavedViews, frozenDocumentSavedViews, inMemoryAnalysisSource, isVersionedCollection, markVersioned, memoryCollection, savedViewStore, versionedAnalysisSource,
   WriteConflict, type VersionedAnalysisSource,
 } from '../src/store/index.js';
 
@@ -91,6 +91,68 @@ describe('writing', () => {
     if (results[0]!.status === 'fulfilled') expect(after.mode).toBe('locked');
     expect(results.filter((r) => r.status === 'fulfilled').length).toBeGreaterThanOrEqual(1);
     expect(after.mode === 'locked' || after.snapshot.encoding === 'missingness').toBe(true);
+  });
+});
+
+describe('writers that overlap (review of #399)', () => {
+  it('two writes to different views, started together, both land: neither is lost', async () => {
+    const source = versionedAnalysisSource(relocation());
+    const { docs } = storeOver(source);
+    await Promise.all([docs.shared.update('v-tour', { name: 'A' }), docs.shared.update('v-flipped', { name: 'B' })]);
+    expect((await docs.shared.getOne('v-tour')).name).toBe('A');
+    expect((await docs.shared.getOne('v-flipped')).name).toBe('B');
+  });
+
+  it('two creates started together both land', async () => {
+    const source = versionedAnalysisSource(relocation());
+    const { docs } = storeOver(source);
+    const mk = (id: string) => ({ ...structuredClone(relocation().savedViews![1]!), id });
+    await Promise.all([docs.shared.create(mk('n1')), docs.shared.create(mk('n2'))]);
+    expect((await docs.shared.getList({})).data.map((v) => v.id).sort()).toEqual(['n1', 'n2', 'v-flipped', 'v-tour']);
+  });
+
+  it('a checked write survives an edit made elsewhere in the document since it was read, and that edit survives it', async () => {
+    const source = versionedAnalysisSource(relocation());
+    const { docs } = storeOver(source);
+    const read = await docs.shared.getVersioned('v-tour');
+    await source.update!(relocation().id, { title: 'edited elsewhere' });
+    const wrote = await docs.shared.updateIfVersion('v-tour', { name: 'renamed' }, read.version);
+    expect(wrote.item.name).toBe('renamed');
+    const doc = await source.getOne(relocation().id);
+    expect(doc.title).toBe('edited elsewhere');
+    expect(doc.savedViews!.find((v) => v.id === 'v-tour')!.name).toBe('renamed');
+  });
+
+  it('a checked write over a view that moved in the meantime is told, in words about the views, and writes nothing', async () => {
+    const source = versionedAnalysisSource(relocation());
+    const { docs } = storeOver(source);
+    const read = await docs.shared.getVersioned('v-tour');
+    await docs.shared.update('v-tour', { name: 'theirs' });
+    const lost = await docs.shared.updateIfVersion('v-tour', { name: 'mine' }, read.version).catch((e: unknown) => e);
+    expect(lost).toBeInstanceOf(WriteConflict);
+    expect((lost as Error).message).toMatch(/the views kept in this document/);
+    expect((lost as Error).message).not.toMatch(/removed/);
+    expect((await docs.shared.getOne('v-tour')).name).toBe('theirs');
+  });
+
+  it('the version a checked write returns is its own, and a write made at it goes through', async () => {
+    const source = versionedAnalysisSource(relocation());
+    const { docs } = storeOver(source);
+    const read = await docs.shared.getVersioned('v-tour');
+    const first = await docs.shared.updateIfVersion('v-tour', { name: 'one' }, read.version);
+    const second = await docs.shared.updateIfVersion('v-tour', { name: 'two' }, first.version);
+    expect(second.item.name).toBe('two');
+  });
+});
+
+describe('over a source that does not version', () => {
+  it('the collections are plain, written one at a time, and the store versions them', async () => {
+    const source = inMemoryAnalysisSource(relocation());
+    const docs = documentSavedViews(source);
+    expect(isVersionedCollection(docs.shared)).toBe(false);
+    const mk = (id: string) => ({ ...structuredClone(relocation().savedViews![1]!), id });
+    await Promise.all([docs.shared.create(mk('n1')), docs.shared.create(mk('n2'))]);
+    expect((await source.getOne(relocation().id)).savedViews!.map((v) => v.id).sort()).toEqual(['n1', 'n2', 'v-flipped', 'v-tour']);
   });
 });
 
