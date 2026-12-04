@@ -720,8 +720,11 @@ export function validateAnalysis(
     // `dependsOn` names other criteria of this analysis (#390): a reference to nothing, or to the cell's own
     // criterion, says nothing about what could change the level.
     cell.assertions.forEach((as, j) => {
-      as.dependsOn?.forEach((id, k) => {
-        if (id === cell.criterionId || !critIds.has(id)) {
+      as.dependsOn?.forEach((id, k, all) => {
+        if (all.indexOf(id) < k) {
+          err('depends-on-resolves', `${at}.assertions[${j}].dependsOn[${k}]`, `assertion "${as.id}" names "${id}" twice, which counts one dependence as two`,
+            'name each criterion once.');
+        } else if (id === cell.criterionId || !critIds.has(id)) {
           err(
             'depends-on-resolves', `${at}.assertions[${j}].dependsOn[${k}]`,
             id === cell.criterionId

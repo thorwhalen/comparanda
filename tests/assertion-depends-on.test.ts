@@ -12,6 +12,8 @@ import Ajv2020 from 'ajv/dist/2020.js';
 
 import { Analysis, SCHEMA_VERSION, validateAnalysis } from '../src/core/schema/analysis.js';
 import { Assertion } from '../src/core/schema/values.js';
+import { redactForViewer } from '../src/core/schema/redaction.js';
+import { criteriaRevisionProblems } from '../src/core/criteria-revision.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (p: string) => JSON.parse(readFileSync(join(root, p), 'utf8'));
@@ -55,7 +57,7 @@ describe('the field', () => {
 
   it('is described in the artifact, wherever an assertion appears', () => {
     const text = JSON.stringify(artifact);
-    expect(text).toMatch(/Other criteria whose assessment could change this cell/);
+    expect(text.match(/Other criteria whose assessment could change this cell/g)!.length).toBe(JSON.stringify(artifact).match(/"dependsOn":/g)!.length);
   });
 });
 
@@ -77,5 +79,30 @@ describe('the referential check', () => {
     const found = problemsOf(withDependsOn(['rent']));
     expect(found).toHaveLength(1);
     expect(found[0]!.message).toMatch(/its own criterion "rent"/);
+  });
+});
+
+describe('around the check', () => {
+  it('names an id given twice, once', () => {
+    const found = problemsOf(withDependsOn(['income-tax', 'income-tax']));
+    expect(found).toHaveLength(1);
+    expect(found[0]!.path).toBe('cells[0].assertions[0].dependsOn[1]');
+  });
+
+  it('is hidden from a viewer who may not see the justification, as the allowlisted projection hides it', () => {
+    const a = Analysis.parse(relocation()).cells[0]!.assertions[0]!;
+    expect(a.dependsOn).toBeDefined();
+    const hidden = redactForViewer(a, { author: true, value: 'shown', justification: false, because: 'round-open' }, 'x');
+    expect(hidden.dependsOn).toBeUndefined();
+    expect(redactForViewer(a, { author: true, value: 'shown', justification: true, because: 'no-round' }, 'x').dependsOn).toEqual(a.dependsOn);
+  });
+
+  it('keeps a criterion that an assertion still depends on, even when its own cells are empty (criteria revision)', () => {
+    const doc = Analysis.parse(relocation());
+    // Its own cells empty: only the dependence still names it.
+    const before = { ...doc, cells: doc.cells.map((c) => (c.criterionId === 'climate-type' ? { ...c, assertions: [] } : c)) };
+    const after = { ...before, criteria: before.criteria.filter((c) => c.id !== 'climate-type') };
+    const refusals = criteriaRevisionProblems(before, after).filter((p) => /climate-type/.test(p.message));
+    expect(refusals.length).toBeGreaterThan(0);
   });
 });
