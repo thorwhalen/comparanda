@@ -31,11 +31,14 @@ export const TextPositionSelector = z.strictObject({
   end: z.number(),
 });
 
-/** A page and a rectangle, for PDFs and images. */
+/**
+ * A page and a rectangle, for PDFs and images. `page` is 0-based (the first page is 0); the number printed on
+ * the page is a separate label. The schema takes any number: readers are told the unit and base, not enforced (#387).
+ */
 export const PageRegionSelector = z.strictObject({
   type: z.literal('PageRegionSelector'),
   page: z.number(),
-  /** Fractions of page width/height, so the box survives a re-render at another DPI. */
+  /** Fractions of page width/height in 0..1 (x + w and y + h at most 1), never pixels, so the box survives a re-render at another DPI. */
   rect: z.optional(z.strictObject({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })),
 });
 
