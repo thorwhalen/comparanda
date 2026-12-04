@@ -118,6 +118,43 @@ describe('the built file', () => {
   });
 });
 
+describe('views kept in the file (#384, ADR-0007 clause 3)', () => {
+  /** The saved-views panel of a page opened from file://, and what the first row header reads before and after showing the locked view. */
+  async function panel() {
+    const file = join(dir, 'views.html');
+    await writeFile(file, built.html);
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(file).href);
+    await page.waitForSelector('table');
+    return page;
+  }
+
+  it('the lock travels in the mailed file: the page lists the locked view and the shared one, and refuses to change either', async () => {
+    const kept = (inlinedAnalysis(built.html) as { savedViews: { id: string; mode: string }[] }).savedViews;
+    expect(kept.map((v) => [v.id, v.mode])).toEqual([['v-flipped', 'locked'], ['v-tour', 'shared']]);
+    const page = await panel();
+    const text = await page.locator('section.comparanda-saved-views').innerText();
+    expect(text).toContain('Criteria as rows (locked)');
+    expect(text).toContain('Start here (shared)');
+    const unlock = page.locator('section.comparanda-saved-views').getByRole('button', { name: 'Unlock' });
+    expect(await unlock.getAttribute('aria-disabled')).toBe('true');
+    expect(text).toMatch(/does not accept updates/);
+    await page.close();
+  }, 60_000);
+
+  it('showing the locked view arranges the matrix as it was saved: criteria become the rows', async () => {
+    const page = await panel();
+    const rowHeads = () => page.locator('tbody th').allTextContents();
+    const before = await rowHeads();
+    await page.getByRole('button', { name: 'Show “Criteria as rows”' }).click();
+    await page.waitForFunction((n) => document.querySelectorAll('tbody tr').length !== n, before.length);
+    const after = await rowHeads();
+    expect(after).not.toEqual(before);
+    expect(after.some((t) => t.includes(relocation.criteria[0]!.label ?? relocation.criteria[0]!.id))).toBe(true);
+    await page.close();
+  }, 60_000);
+});
+
 describe('what goes into the file', () => {
   it('cannot be closed early by a string in the analysis', async () => {
     const hostile = structuredClone(relocationJson);
