@@ -79,7 +79,7 @@ import { useNameDraft, type NameWrites } from './name-form.js';
 import { SavedViewsPanel, type SavedViewsPort } from './saved-views.js';
 import { commitMove, MoveMenu, type ReorderContext, type Step } from './reorder.js';
 import { startPointerDrag } from './pointer-reorder.js';
-import { activeElementOf, messageOf } from './dom.js';
+import { activeElementOf, keepFocusOnPress, messageOf } from './dom.js';
 import { describeOrder, describePlace } from '../core/reorder.js';
 import { makeInapplicableDeclarations, pickableGroups, type Axis } from '../core/schema/groups.js';
 import { resolveAnchor } from '../core/schema/anchors.js';
@@ -418,6 +418,7 @@ export function Matrix({ analysis, measure, vocabulary, encoding, encodings, vie
   const header = (e: LayoutEntry, scope: 'row' | 'col', r: number, c: number) => {
     const axis = (scope === 'row' ? rows : columns).axis;
     const menuKey = `${axis}:${e.id}`;
+    const toHeader = () => root.current?.querySelector<HTMLElement>(`[data-cell="${r}:${c}"]`)?.focus();
     return (
     <th
       scope={scope} key={e.id} {...stop(r, c)} data-axis={axis} data-entry={e.id}
@@ -432,6 +433,17 @@ export function Matrix({ analysis, measure, vocabulary, encoding, encodings, vie
           // Named "Move <label>" from words already on the page: no text of its own in the header.
           aria-labelledby={`${helpId}-move ${helpId}-l-${r}-${c}`}
           aria-expanded={menu === menuKey ? 'true' : 'false'}
+          // A press on the handle of its open menu closes it there and then, back on the header as Escape
+          // does: focus never leaves the menu for the page first, which closed it on a timer race the click
+          // lost in WebKit, so it reopened (#371). The click is then skipped, until the press is over.
+          onMouseDown={(event: MouseEvent) => {
+            if (menu !== menuKey) return;
+            event.preventDefault();
+            closedBy.current = menuKey;
+            addEventListener('mouseup', () => setTimeout(() => { closedBy.current = undefined; }), { once: true });
+            setMenu(undefined);
+            toHeader();
+          }}
           onClick={(event: MouseEvent) => {
             event.stopPropagation();
             // A press on the handle of an open menu closed it already (focus left it); do not reopen it.
@@ -466,7 +478,7 @@ export function Matrix({ analysis, measure, vocabulary, encoding, encodings, vie
           labelledBy={`${helpId}-move ${helpId}-l-${r}-${c}`}
           onClose={(refocus) => {
             setMenu(undefined);
-            if (refocus) root.current?.querySelector<HTMLElement>(`[data-cell="${r}:${c}"]`)?.focus();
+            if (refocus) toHeader();
             else {
               closedBy.current = menuKey;
               setTimeout(() => { if (closedBy.current === menuKey) closedBy.current = undefined; }, 0);
@@ -635,6 +647,8 @@ export function Matrix({ analysis, measure, vocabulary, encoding, encodings, vie
   return (
     <div
       class="comparanda-matrix" ref={root}
+      // A press on the focused control keeps focus on it: WebKit would move it to the page (#371).
+      onMouseDownCapture={keepFocusOnPress}
       data-encoding={active.id}
       data-palette={prepared.palette ? paletteName(prepared.palette) : undefined}
       // Every encoding this view was composed with, so a host -- or the build's zero-network check -- can
