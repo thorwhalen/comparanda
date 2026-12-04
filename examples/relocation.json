@@ -1356,6 +1356,160 @@
       ]
     }
   ],
+  "savedViews": [
+    {
+      "id": "v-flipped",
+      "analysisId": "relocation",
+      "name": "Criteria as rows",
+      "mode": "locked",
+      "ownerId": "ana",
+      "snapshot": {
+        "schemaVersion": 1,
+        "alternativeOrder": {
+          "order": [
+            "lisbon",
+            "berlin",
+            "taipei",
+            "seoul",
+            "montreal"
+          ],
+          "provenance": {
+            "kind": "authored"
+          },
+          "constraints": {
+            "pins": [],
+            "lockedRuns": []
+          }
+        },
+        "criterionOrder": {
+          "order": [
+            "rent",
+            "income-tax",
+            "climate-type",
+            "winter-daylight",
+            "visa-free",
+            "flight-hours",
+            "school-quality",
+            "eu-residency-path"
+          ],
+          "provenance": {
+            "kind": "authored"
+          },
+          "constraints": {
+            "pins": [],
+            "lockedRuns": []
+          }
+        },
+        "grouping": {
+          "alternatives": [],
+          "criteria": []
+        },
+        "selection": {
+          "alternatives": [],
+          "criteria": [],
+          "cells": []
+        },
+        "encoding": "text-only",
+        "filter": {
+          "hiddenAlternatives": [],
+          "hiddenCriteria": []
+        },
+        "transposed": true
+      },
+      "events": [
+        {
+          "act": "created",
+          "by": "ana",
+          "at": "2026-08-23T09:00:00Z"
+        },
+        {
+          "act": "locked",
+          "by": "ana",
+          "at": "2026-08-23T09:05:00Z"
+        }
+      ]
+    },
+    {
+      "id": "v-tour",
+      "analysisId": "relocation",
+      "name": "Start here",
+      "mode": "shared",
+      "ownerId": "ana",
+      "snapshot": {
+        "schemaVersion": 1,
+        "alternativeOrder": {
+          "order": [
+            "lisbon",
+            "berlin",
+            "taipei",
+            "seoul",
+            "montreal"
+          ],
+          "provenance": {
+            "kind": "authored"
+          },
+          "constraints": {
+            "pins": [],
+            "lockedRuns": []
+          }
+        },
+        "criterionOrder": {
+          "order": [
+            "rent",
+            "income-tax",
+            "climate-type",
+            "winter-daylight",
+            "visa-free",
+            "flight-hours",
+            "school-quality",
+            "eu-residency-path"
+          ],
+          "provenance": {
+            "kind": "authored"
+          },
+          "constraints": {
+            "pins": [],
+            "lockedRuns": []
+          }
+        },
+        "grouping": {
+          "alternatives": [],
+          "criteria": []
+        },
+        "selection": {
+          "alternatives": [],
+          "criteria": [],
+          "cells": []
+        },
+        "encoding": "text-only",
+        "filter": {
+          "hiddenAlternatives": [],
+          "hiddenCriteria": []
+        },
+        "transposed": false
+      },
+      "events": [
+        {
+          "act": "created",
+          "by": "ana",
+          "at": "2026-08-23T09:00:00Z"
+        }
+      ]
+    }
+  ],
+  "viewSequences": [
+    {
+      "id": "q-tour",
+      "analysisId": "relocation",
+      "name": "Where to start",
+      "steps": [
+        {
+          "viewId": "v-tour",
+          "caption": "The matrix as authored"
+        }
+      ]
+    }
+  ],
   "threads": [
     {
       "id": "t-resolved",

@@ -635,6 +635,648 @@
         "additionalProperties": false
       }
     },
+    "savedViews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "analysisId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "shared",
+              "locked"
+            ]
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "snapshot": {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "alternativeOrder": {
+                "type": "object",
+                "properties": {
+                  "order": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "provenance": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "authored"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "manual"
+                          },
+                          "by": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "by"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "sorted"
+                          },
+                          "criterionId": {
+                            "type": "string"
+                          },
+                          "measure": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "best-first",
+                              "worst-first"
+                            ]
+                          },
+                          "by": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "criterionId",
+                          "measure",
+                          "direction"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "seriated"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "linkage": {
+                            "type": "string"
+                          },
+                          "measure": {
+                            "type": "string"
+                          },
+                          "distance": {
+                            "type": "string"
+                          },
+                          "missingPolicy": {
+                            "type": "string",
+                            "enum": [
+                              "structural-matches",
+                              "skip-all"
+                            ]
+                          },
+                          "minOverlap": {
+                            "type": "number"
+                          },
+                          "pathLength": {
+                            "type": "number"
+                          },
+                          "parked": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "params": {
+                            "default": {},
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "method",
+                          "linkage",
+                          "measure",
+                          "distance",
+                          "missingPolicy",
+                          "minOverlap",
+                          "pathLength"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "constraints": {
+                    "default": {
+                      "pins": [],
+                      "lockedRuns": []
+                    },
+                    "type": "object",
+                    "properties": {
+                      "pins": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "position": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "position"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "lockedRuns": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "order",
+                  "provenance"
+                ],
+                "additionalProperties": false
+              },
+              "criterionOrder": {
+                "type": "object",
+                "properties": {
+                  "order": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "provenance": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "authored"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "manual"
+                          },
+                          "by": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "by"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "sorted"
+                          },
+                          "criterionId": {
+                            "type": "string"
+                          },
+                          "measure": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "best-first",
+                              "worst-first"
+                            ]
+                          },
+                          "by": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "criterionId",
+                          "measure",
+                          "direction"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "seriated"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "linkage": {
+                            "type": "string"
+                          },
+                          "measure": {
+                            "type": "string"
+                          },
+                          "distance": {
+                            "type": "string"
+                          },
+                          "missingPolicy": {
+                            "type": "string",
+                            "enum": [
+                              "structural-matches",
+                              "skip-all"
+                            ]
+                          },
+                          "minOverlap": {
+                            "type": "number"
+                          },
+                          "pathLength": {
+                            "type": "number"
+                          },
+                          "parked": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "params": {
+                            "default": {},
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "method",
+                          "linkage",
+                          "measure",
+                          "distance",
+                          "missingPolicy",
+                          "minOverlap",
+                          "pathLength"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "constraints": {
+                    "default": {
+                      "pins": [],
+                      "lockedRuns": []
+                    },
+                    "type": "object",
+                    "properties": {
+                      "pins": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "position": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "position"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "lockedRuns": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "order",
+                  "provenance"
+                ],
+                "additionalProperties": false
+              },
+              "grouping": {
+                "default": {
+                  "alternatives": [],
+                  "criteria": []
+                },
+                "type": "object",
+                "properties": {
+                  "alternatives": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "criteria": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "selection": {
+                "default": {
+                  "alternatives": [],
+                  "criteria": [],
+                  "cells": []
+                },
+                "type": "object",
+                "properties": {
+                  "alternatives": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "criteria": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "cells": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "alternativeId": {
+                          "type": "string"
+                        },
+                        "criterionId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "alternativeId",
+                        "criterionId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "encoding": {
+                "default": "text-only",
+                "type": "string"
+              },
+              "sort": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "type": "string",
+                    "enum": [
+                      "alternatives",
+                      "criteria"
+                    ]
+                  },
+                  "criterionId": {
+                    "type": "string"
+                  },
+                  "measure": {
+                    "type": "string"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "best-first",
+                      "worst-first"
+                    ]
+                  }
+                },
+                "required": [
+                  "axis",
+                  "criterionId",
+                  "measure",
+                  "direction"
+                ],
+                "additionalProperties": false
+              },
+              "filter": {
+                "default": {
+                  "hiddenAlternatives": [],
+                  "hiddenCriteria": []
+                },
+                "type": "object",
+                "properties": {
+                  "hiddenAlternatives": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "hiddenCriteria": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "transposed": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "alternativeOrder",
+              "criterionOrder"
+            ],
+            "additionalProperties": false
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "act": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "renamed",
+                    "updated",
+                    "locked",
+                    "unlocked"
+                  ]
+                },
+                "by": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "act",
+                "by",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "analysisId",
+          "name",
+          "mode",
+          "ownerId",
+          "snapshot",
+          "events"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "viewSequences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "analysisId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "viewId": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "viewId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "analysisId",
+          "name",
+          "steps"
+        ],
+        "additionalProperties": false
+      }
+    },
     "groups": {
       "default": [],
       "type": "array",
