@@ -36,6 +36,9 @@ export const ENUM_DESCRIPTIONS: readonly EnumDescription[] = Object.freeze([
  * for names that mean one thing in the whole schema.
  */
 export const PROPERTY_DESCRIPTIONS: Readonly<Record<string, string>> = Object.freeze({
+  dependsOn:
+    'Other criteria whose assessment could change this cell\'s level: a preference-dependence signal. Each id names a criterion of the same analysis, never the cell\'s own. '
+    + 'Absent means the question was not asked; an empty list means it was asked and none was named.',
   neutral:
     'The level a diverging bar is centred on: a declared neutral, never inferred (a range midpoint is the undeclared midpoint ADR-0010 forbids). '
     + 'Ordinal measurements only, and one of their levels. Absent means none is declared, and the bar is not centred.',

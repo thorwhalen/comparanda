@@ -195,6 +195,8 @@ export function criteriaRevisionProblems(
   const referenced = new Set([
     // An empty cell holds no score, so it is no history to protect.
     ...(before.cells ?? []).filter((c) => c.assertions.length > 0).map((c) => c.criterionId),
+    // A criterion another assertion says it depends on is referenced too, or the document would fail `depends-on-resolves` for good (#390).
+    ...(before.cells ?? []).flatMap((c) => c.assertions.flatMap((a) => a.dependsOn ?? [])),
     ...[...(before.threads ?? []), ...(before.suggestions ?? [])].map((t) => t.anchor.criterionId),
   ]);
   before.criteria.forEach((c, i) => {

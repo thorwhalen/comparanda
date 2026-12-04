@@ -143,7 +143,7 @@ export function withoutAuthor(s: Assertion, shownId: string): Assertion {
  * What a round's policies let this viewer see of an assertion: `withoutAuthor`
  * when the author is hidden, then the value and any recorded absence removed
  * unless the value is `shown`, and the justification and the evidence that
- * backs it removed unless the justification may be.
+ * backs it (and the criteria it says it depends on) removed unless the justification may be.
  */
 export function redactForViewer(s: Assertion, v: AssertionVisibility, shownId: string): Assertion {
   const out: Assertion = { ...(v.author ? s : withoutAuthor(s, shownId)) };
@@ -153,6 +153,8 @@ export function redactForViewer(s: Assertion, v: AssertionVisibility, shownId: s
   }
   if (!v.justification) {
     delete out.justification;
+    // Which other criteria the rater's level depends on is part of the reasoning the justification gives (#390).
+    delete out.dependsOn;
     out.evidence = [];
   }
   return out;
