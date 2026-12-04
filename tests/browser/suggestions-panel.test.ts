@@ -145,6 +145,22 @@ describe('naming a local identity before its first decision (#274)', () => {
     expect(JSON.parse(storage.getItem('comparanda.identity')!).displayName).toBe('Ada');
   });
 
+  it('a refusal said on one name field goes stale once a name is typed in the other (#371)', async () => {
+    handle = mountMatrix(el, {
+      analysis: relocation, measure: 'score', source: inMemoryAnalysisSource(relocation), identity: localIdentity({ storage: memory() }),
+      view: setDetailPanel(setFocus(initialViewState(relocation), { alternativeId: 'berlin', criterionId: 'winter-daylight' }), true),
+    }, at);
+    await settled();
+    const [a, b] = Array.from(el.querySelectorAll('[data-detail="name"]'));
+    await userEvent.click(a!.querySelector('input')!);
+    await userEvent.keyboard('   {Enter}');
+    expect(a!.querySelector('[role="alert"]')).not.toBeNull();
+    await userEvent.click(b!.querySelector('input')!);
+    await userEvent.keyboard('A');
+    expect(a!.querySelector('[role="alert"]')).toBeNull();
+    expect(a!.querySelector('input')!.getAttribute('aria-invalid')).toBeNull();
+  });
+
   it('refuses an empty name out loud, on the field, and keeps nothing', async () => {
     const storage = memory();
     handle = mountMatrix(el, { analysis: relocation, measure: 'score', source: inMemoryAnalysisSource(relocation), identity: localIdentity({ storage }) }, at);

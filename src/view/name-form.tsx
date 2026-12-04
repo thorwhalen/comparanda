@@ -62,14 +62,14 @@ export function useNameDraft(asked: unknown): NameDraft {
  */
 export function NameForm({ name, idBase, draft }: { name: TakeName; idBase: string; draft?: NameDraft | undefined }) {
   // Once the name is taken the form leaves the tree, and the matrix puts focus on its region's heading (#275).
-  const { draft: text, setDraft: setText, error, busy, submit } = useSend(name, 'type a name first.', draft?.get());
+  const { draft: text, setDraft: setText, error, busy, submit, clearError } = useSend(name, 'type a name first.', draft?.get());
   // Left empty, by focus or by leaving the tree, the hold goes; never on emptying the box, which would drop focus out from under the reader.
   const release = () => { if (draft?.get() === '') draft.set(undefined); };
   // Where focus is, or is going, is a name form (this one or the other panel's): the hold is not let go from under it.
   const inNameForm = (n: unknown) => (n as Element | null)?.closest?.('[data-detail="name"]');
   useLayoutEffect(() => () => { if (!inNameForm(document.activeElement)) release(); }, []);
-  // Another field's typing shows here at once (#353), without the matrix being drawn again.
-  useLayoutEffect(() => draft?.subscribe((t) => { if (t !== undefined) setText(t); }), [draft]);
+  // Another field's typing shows here at once (#353), without the matrix being drawn again, and it makes a refusal said here stale (#371).
+  useLayoutEffect(() => draft?.subscribe((t) => { if (t !== undefined) { setText(t); clearError(); } }), [draft]);
   // Focus moving within a name form (the box to its own button, or to the other panel's box) keeps the hold; leaving lets it go (#352).
   // Not while the window itself lost focus: the reader is away, not done.
   const leaving = (e: FocusEvent) => { if (!inNameForm(e.relatedTarget) && document.hasFocus()) release(); };
