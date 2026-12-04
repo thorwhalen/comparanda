@@ -136,9 +136,9 @@ const hostile = {
     { alternativeId: 'nobody', criterionId: 'nothing', measure: 'score', assertions: [] },
     { alternativeId: 'x', criterionId: 'bare', measure: 'score', assertions: [] },
   ],
-  // A personal view kept in the document, and a sequence naming a view it does not hold (#384).
+  // A personal view kept in the document, and a sequence of another analysis (#384).
   savedViews: [{ id: 'sv1', analysisId: 'a', name: 'mine', mode: 'personal', ownerId: 'ana', snapshot: {"schemaVersion": 1, "alternativeOrder": {"order": ["lisbon", "berlin", "taipei", "seoul", "montreal"], "provenance": {"kind": "authored"}, "constraints": {"pins": [], "lockedRuns": []}}, "criterionOrder": {"order": ["rent", "income-tax", "climate-type", "winter-daylight", "visa-free", "flight-hours", "school-quality", "eu-residency-path"], "provenance": {"kind": "authored"}, "constraints": {"pins": [], "lockedRuns": []}}, "grouping": {"alternatives": [], "criteria": []}, "selection": {"alternatives": [], "criteria": [], "cells": []}, "encoding": "text-only", "filter": {"hiddenAlternatives": [], "hiddenCriteria": []}, "transposed": true}, events: [] }],
-  viewSequences: [{ id: 'sq1', analysisId: 'a', name: 'walk', steps: [{ viewId: 'nowhere' }] }],
+  viewSequences: [{ id: 'sq1', analysisId: 'a', name: 'walk', steps: [{ viewId: 'sv1' }] }],
   // A merge into nothing (#335).
   rejectedCriteria: [{ label: 'Upkeep', reason: 'folded in', reasonCode: 'merged' }],
   // A comment by nobody the document describes (#204).

@@ -191,6 +191,14 @@ The 2026-10-27 record's clause 3 serialises writes within one store, so a lock a
 5. **The panel says a lost race in words** (the conflict's message, beside the control) and reads the list again, so the reader sees what the other reader saved. Nothing is retried or merged by machine.
 6. **The standalone page** takes no shared writes (`emptyReadOnlyProvider()`, which holds nothing and so honours the versioned port trivially, every checked write refused as its plain one is), and is built on `versionedSavedViewStore`.
 
+### 2026-12-04 — Shared and locked views travel in the document (#384, decided as recommended by the owner)
+
+- **Status:** accepted
+1. **The document carries them.** Clause 3 of the original decision said a lock travels in the mailed file; with views in their own providers (2026-11-09) it did not. `Analysis.savedViews` (shared and locked views) and `Analysis.viewSequences` are two optional, additive fields in schema version 3 (not yet tagged, so no further step). Personal views never enter the document.
+2. **The rule is small.** `saved-views-resolve`: a view in the document is shared or locked and arranges this analysis; a sequence is of this analysis. A step whose view is gone is not refused: it renders as a broken step (clause 4 of the sequences decision), and a view in a sequence may be locked, as the store allows.
+3. **The shapes moved, the callers did not.** The view-state and saved-view shapes live in `core/schema/views.ts` (`core/view-state.ts` imports the migration harness, which imports the analysis schema, so they could not stay there); the old modules re-export them. The arrangement's objects are now strict, as every object in the artifact is, so a kept view refuses keys it does not name. The snapshot pins the view-state version: a later view-state version is also a new analysis schema version.
+4. **The adapter is the seam that was there.** `documentSavedViews(source)` (`store/document-saved-views.ts`) is a shared-views provider and a sequences provider over the document, plugged into `savedViewStore`; see the amendment's later paragraphs for its writes.
+
 ## References
 1. [Getting started with Airtable views — Airtable Support](https://support.airtable.com/docs/getting-started-with-airtable-views)
 2. [Database views, filters, sorts & groups — Notion Help Center](https://www.notion.com/help/views-filters-and-sorts)

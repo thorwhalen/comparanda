@@ -55,23 +55,31 @@ describe('the rule', () => {
     expect(problemsOf(doc)[0]!.message).toMatch(/not this one/);
   });
 
-  it('refuses a sequence step naming a view the document does not hold, with its path', () => {
+  it('refuses a sequence of another analysis', () => {
     const doc = relocation();
-    doc.viewSequences[0].steps.push({ viewId: 'nowhere' });
-    const found = problemsOf(doc);
-    expect(found).toHaveLength(1);
-    expect(found[0]!.path).toBe('viewSequences[0].steps[1].viewId');
+    doc.viewSequences[0].analysisId = 'someone-else';
+    expect(problemsOf(doc)[0]!.message).toMatch(/not this one/);
   });
 
-  it('refuses a sequence step over a locked view: a sequence walks shared views only', () => {
+  it('lets a step name a view the document no longer holds: it shows as a broken step (ADR-0007 clause 4)', () => {
     const doc = relocation();
-    doc.viewSequences[0].steps.push({ viewId: 'v-flipped' });
-    expect(problemsOf(doc)[0]!.message).toMatch(/not a shared view/);
+    doc.viewSequences[0].steps.push({ viewId: 'deleted-long-ago' });
+    expect(problemsOf(doc)).toEqual([]);
+    expect(validateAnalysis(doc).ok).toBe(true);
   });
 
-  it('names a duplicate view id', () => {
+  it('lets a view in a sequence be locked: the store allows it, so the document does', () => {
     const doc = relocation();
-    doc.savedViews.push(doc.savedViews[0]);
-    expect(validateAnalysis(doc).problems.some((p) => p.ruleId === 'unique-ids' && p.path === 'savedViews')).toBe(true);
+    doc.savedViews[1].mode = 'locked';
+    expect(validateAnalysis(doc).ok).toBe(true);
+  });
+
+  it('names an id used twice, within the views or between a view and a sequence', () => {
+    const twice = relocation();
+    twice.savedViews.push(twice.savedViews[0]);
+    expect(validateAnalysis(twice).problems.some((p) => p.ruleId === 'unique-ids')).toBe(true);
+    const across = relocation();
+    across.viewSequences[0].id = 'v-tour';
+    expect(validateAnalysis(across).problems.some((p) => p.ruleId === 'unique-ids')).toBe(true);
   });
 });

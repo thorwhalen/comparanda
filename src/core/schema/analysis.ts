@@ -468,7 +468,8 @@ export function validateAnalysis(
     ['alternatives', a.alternatives], ['criteria', a.criteria], ['groups', a.groups],
     // A thread or suggestion is acted on by id: with two, reply and resolve reach the first (#204).
     ['threads', a.threads], ['suggestions', a.suggestions],
-    ['savedViews', a.savedViews ?? []], ['viewSequences', a.viewSequences ?? []],
+    // A view and a sequence share one id space, as the store's own check does (#384).
+    ['savedViews and viewSequences', [...(a.savedViews ?? []), ...(a.viewSequences ?? [])]],
     ...a.threads.map((t, i) => [`threads[${i}].comments`, t.comments] as const),
   ] as const) {
     const seen = new Set<string>();
@@ -483,8 +484,8 @@ export function validateAnalysis(
     }
   }
 
-  // Saved views kept in the document are shared or locked and this analysis's; a sequence walks shared ones only (#384, ADR-0007 clause 3).
-  const sharedViews = new Set((a.savedViews ?? []).filter((v) => v.mode === 'shared').map((v) => v.id));
+  // Saved views kept in the document are shared or locked and this analysis's (#384, ADR-0007 clause 3). A sequence
+  // step naming a view that is not here is not refused: a deleted view renders as a broken step (clause 4).
   (a.savedViews ?? []).forEach((v, i) => {
     if (v.mode === 'personal' || v.analysisId !== a.id) {
       err(
@@ -496,15 +497,15 @@ export function validateAnalysis(
       );
     }
   });
-  (a.viewSequences ?? []).forEach((q, i) => q.steps.forEach((st, k) => {
-    if (!sharedViews.has(st.viewId)) {
+  (a.viewSequences ?? []).forEach((q, i) => {
+    if (q.analysisId !== a.id) {
       err(
-        'saved-views-resolve', `viewSequences[${i}].steps[${k}].viewId`,
-        `sequence "${q.id}" names view "${st.viewId}", which is not a shared view kept in this document; a sequence walks shared views only`,
-        'name a shared view in `savedViews`, or drop the step.',
+        'saved-views-resolve', `viewSequences[${i}]`,
+        `sequence "${q.id}" walks the views of analysis "${q.analysisId}", not this one ("${a.id}")`,
+        'keep it with that analysis, or make it a sequence of this one.',
       );
     }
-  }));
+  });
 
   a.criteria.forEach((c, i) => {
     const declared = Object.entries(c.measurements);
