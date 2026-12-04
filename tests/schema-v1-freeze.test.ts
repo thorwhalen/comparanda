@@ -172,9 +172,9 @@ describe('every pulled-forward field is exercised (docs/schema-v1.md)', () => {
 });
 
 describe('the freeze is an event', () => {
-  it('is at version 2, with a complete migration chain: one additive step from 1, none from a version 0', () => {
-    expect(SCHEMA_VERSION).toBe(2);
-    expect(DOCUMENT_MIGRATIONS.map((m) => m.from)).toEqual([1]);
+  it('is at version 3, with a complete migration chain: one additive step each from 1 and 2, none from a version 0', () => {
+    expect(SCHEMA_VERSION).toBe(3);
+    expect(DOCUMENT_MIGRATIONS.map((m) => m.from)).toEqual([1, 2]);
     expect(missingMigrationSteps()).toEqual([]);
   });
 

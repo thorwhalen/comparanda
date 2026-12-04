@@ -94,6 +94,13 @@ export const Assertion = z.strictObject({
   perturbation: z.optional(Perturbation),
   /** Evidence quality, optional with no default: absent means none recorded. See `Confidence`. */
   confidence: z.optional(Confidence),
+  /**
+   * The other criteria whose assessment could change this cell's level (request 21, #390): a preference-dependence
+   * signal, the "it depends" answer. Optional with no default: absent means the question was not asked, `[]` means
+   * it was asked and none was named. Each id names a criterion of this analysis other than the cell's own
+   * (`depends-on-resolves`).
+   */
+  dependsOn: z.optional(z.array(z.string())),
   /** The round this belongs to, for multi-round elicitation. */
   roundId: z.optional(z.string()),
   /** The procedure that produced it, for agent runs. */

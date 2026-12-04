@@ -129,6 +129,8 @@ const hostile = {
         { id: 'v2', authorId: 'ana', at: '2026-08-22T00:00:00Z', version: 1, value: 2, justification: 'j', evidence: [], supersededBy: 'ghost' },
         { id: 'v3', authorId: 'ana', at: '2026-08-22T00:00:00Z', version: 1, value: 2, justification: 'j', evidence: [], supersededBy: 'v4' },
         { id: 'v4', authorId: 'ana', at: '2026-08-22T00:00:00Z', version: 1, value: 2, justification: 'j', evidence: [], supersededBy: 'v3' },
+        // A dependence on its own criterion and on one that is not there (#390).
+        { id: 'v5', authorId: 'ana', at: '2026-08-22T00:00:00Z', version: 1, value: 2, justification: 'j', evidence: [], dependsOn: ['n', 'ghost'] },
       ],
     },
     { alternativeId: 'nobody', criterionId: 'nothing', measure: 'score', assertions: [] },

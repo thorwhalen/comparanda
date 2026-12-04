@@ -166,6 +166,7 @@ export function createMigrationChain(
 /**
  * The analysis document's shipped migration steps, one per version bump.
  *
+ * Version 3 adds `Assertion.dependsOn` (request 21), optional, so the step from 2 changes nothing but the version.
  * Version 2 adds `Assertion.confidence` (request 17) -- optional, so a version-1
  * document is already a version-2 document and the step changes nothing but the
  * version the chain stamps. Version 2 is the home for the other additive
@@ -176,6 +177,7 @@ export function createMigrationChain(
  */
 export const DOCUMENT_MIGRATIONS: readonly Migration[] = Object.freeze([
   { from: 1, describes: 'adds Assertion.confidence, Measurement.neutral and four reject codes; v1 documents stay valid', migrate: (doc) => doc },
+  { from: 2, describes: 'adds the optional Assertion.dependsOn (criterion ids); v2 documents stay valid', migrate: (doc) => doc },
 ]);
 
 /** The analysis document's chain, towards `SCHEMA_VERSION`. */

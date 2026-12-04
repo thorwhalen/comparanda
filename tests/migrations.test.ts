@@ -25,6 +25,8 @@ const examples = join(dirname(fileURLToPath(import.meta.url)), '..', 'examples')
 const here = dirname(fileURLToPath(import.meta.url));
 const languagesV1 = (): VersionedDocument =>
   JSON.parse(readFileSync(join(here, 'fixtures', 'languages.v1.json'), 'utf8'));
+const languagesV2 = (): VersionedDocument =>
+  JSON.parse(readFileSync(join(here, 'fixtures', 'languages.v2.json'), 'utf8'));
 const languagesCurrent = (): VersionedDocument =>
   JSON.parse(readFileSync(join(examples, 'languages.json'), 'utf8'));
 
@@ -124,10 +126,18 @@ describe('the package chain, towards SCHEMA_VERSION', () => {
 
   it('migrates the version-1 fixture to the current version, reports the shipped step, and validates', () => {
     const r = migrate(languagesV1());
-    expect(r.path).toEqual([1, SCHEMA_VERSION]);
+    expect(r.path).toEqual([1, 2, SCHEMA_VERSION]);
     expect(r.applied).toEqual(DOCUMENT_MIGRATIONS.map((m) => m.describes));
     // The additive step changes the version and nothing else.
     expect(r.document).toEqual({ ...languagesV1(), schemaVersion: SCHEMA_VERSION });
+    expect(validateAnalysis(r.document).ok).toBe(true);
+  });
+
+  it('migrates the version-2 fixture by the one step from 2, which changes the version and nothing else (#390)', () => {
+    const r = migrate(languagesV2());
+    expect(r.path).toEqual([2, 3]);
+    expect(r.applied).toEqual([DOCUMENT_MIGRATIONS.find((m) => m.from === 2)!.describes]);
+    expect(r.document).toEqual({ ...languagesV2(), schemaVersion: 3 });
     expect(validateAnalysis(r.document).ok).toBe(true);
   });
 
@@ -165,7 +175,7 @@ describe('the package chain, towards SCHEMA_VERSION', () => {
 describe('carrying an earlier document forward for a consumer that takes it as found', () => {
   it('migrates an earlier version, and a document with no version, and says what validateAnalysis alone would say of the first', () => {
     expect(validateAnalysis(languagesV1()).problems.find((p) => p.ruleId === 'schema-version-readable')?.message)
-      .toMatch(/version 1; this build reads version 2, and carries an earlier one forward with `migrate`/);
+      .toMatch(new RegExp(`version 1; this build reads version ${SCHEMA_VERSION}, and carries an earlier one forward with \`migrate\``));
     expect(carriedForward(languagesV1()).schemaVersion).toBe(SCHEMA_VERSION);
     expect(validateAnalysis(carriedForward(languagesV1())).ok).toBe(true);
     const { schemaVersion: _omitted, ...bare } = languagesV1();

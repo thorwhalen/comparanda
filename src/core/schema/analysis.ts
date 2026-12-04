@@ -38,7 +38,7 @@ import { Rendition, validateEvidence, type EvidenceRuleId } from './evidence.js'
  * harness retrofitted after the first breaking change has to reconstruct what
  * the old shape was from memory.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** The question being decided. One per analysis. */
 export const Subject = z.strictObject({
@@ -212,6 +212,7 @@ export const RULE_SOURCES = Object.freeze({
   'independence-recorded': 'ADR-0022',
   'supersession-resolves': 'ADR-0011',
   'supersession-acyclic': 'ADR-0011',
+  'depends-on-resolves': 'ADR-0031',
   // A stored value the measurement does not admit: the affordance layer
   // refuses the same value through the same function (ADR-0004).
   'value-admitted': 'ADR-0004',
@@ -714,6 +715,22 @@ export function validateAnalysis(
         seen.add(next);
         next = cell.assertions[byId.get(next)!]!.supersededBy;
       }
+    });
+
+    // `dependsOn` names other criteria of this analysis (#390): a reference to nothing, or to the cell's own
+    // criterion, says nothing about what could change the level.
+    cell.assertions.forEach((as, j) => {
+      as.dependsOn?.forEach((id, k) => {
+        if (id === cell.criterionId || !critIds.has(id)) {
+          err(
+            'depends-on-resolves', `${at}.assertions[${j}].dependsOn[${k}]`,
+            id === cell.criterionId
+              ? `assertion "${as.id}" depends on its own criterion "${id}"`
+              : `assertion "${as.id}" depends on "${id}", which is not a criterion of this analysis`,
+            'name another criterion of this analysis, or remove the id; [] records "asked, none".',
+          );
+        }
+      });
     });
 
     // A value its measurement does not admit. Once a criterion records that
