@@ -601,3 +601,4 @@ export * from './versioned-source.js';
 export * from './saved-views.js';
 export * from './local-collection.js';
 export type { StorageBacking, StorageStatus } from './browser-storage.js';
+export * from './document-saved-views.js';
