@@ -10,15 +10,16 @@
  * The page's ports, as ADR-0013 binds them for standalone: the analysis is
  * frozen (no source, so every annotation control says it is read-only), the
  * arrangement is kept in this browser (`mountPersistedMatrix`), and so are the
- * reader's personal saved views (`localSavedViews`, #117). Shared views and
- * sequences live beside the analysis, and the file carries none (#291): their
- * providers take nothing, so the panel refuses them with that reason rather
- * than keeping them where nobody else would see them. Taking no writes, they
- * need no versions, so the page uses `versionedSavedViewStore` and carries none
- * of the versioning code (#290).
+ * reader's personal saved views (`localSavedViews`, #117). The shared and locked views
+ * and the sequences are the file's own (`Analysis.savedViews`, #384): a lock travels
+ * in the mailed file, and the page lists them through `frozenDocumentSavedViews`.
+ * The page cannot write back to its file, so those providers take no writes and the
+ * panel refuses each with that reason rather than keeping a view where nobody else
+ * would see it. Taking no writes, they need no versions, so the page uses
+ * `versionedSavedViewStore` and carries none of the versioning code (#290).
  */
 import { Analysis } from '../core/schema/analysis.js';
-import { emptyReadOnlyProvider, localSavedViews, versionedSavedViewStore } from '../store/index.js';
+import { frozenDocumentSavedViews, localSavedViews, versionedSavedViewStore } from '../store/index.js';
 import { mountPersistedMatrix } from '../view/persist.js';
 import {
   ANALYSIS_ELEMENT_ID, ROOT_ELEMENT_ID, SETTINGS_ELEMENT_ID, type StandaloneSettings,
@@ -31,7 +32,8 @@ async function start(): Promise<void> {
     const analysis = Analysis.parse(JSON.parse(inlined(ANALYSIS_ELEMENT_ID)));
     const settings = JSON.parse(inlined(SETTINGS_ELEMENT_ID)) as StandaloneSettings;
     const personal = localSavedViews(analysis.id);
-    const store = versionedSavedViewStore({ personal: personal.provider, shared: emptyReadOnlyProvider(), sequences: emptyReadOnlyProvider() });
+    const kept = frozenDocumentSavedViews(analysis);
+    const store = versionedSavedViewStore({ personal: personal.provider, shared: kept.shared, sequences: kept.sequences });
     await mountPersistedMatrix(root, {
       analysis, measure: settings.measure, ...(settings.encoding !== undefined ? { encoding: settings.encoding } : {}),
       savedViews: { store, status: personal },
