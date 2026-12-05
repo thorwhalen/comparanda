@@ -382,11 +382,11 @@ export function makeAffordances(
     inapplicableBlock: blockOf,
     screens(measure) {
       // The rule `screen()` applies, and only that rule: a live criterion with
-      // a criterion-level floor and a measurement for this measure. A view that
+      // a criterion-level floor and a directional measurement for this measure. A view that
       // marks screens from this list marks exactly what screening flags on.
       return a.criteria.flatMap((c): Screen[] => {
         const m = measurementFor(c, measure);
-        if (c.tombstoned || !c.acceptability || !m) return [];
+        if (c.tombstoned || !c.acceptability || !m || m.preference === 'target') return [];
         return [{
           criterionId: c.id, measure, threshold: c.acceptability.threshold,
           rationale: c.acceptability.rationale, preference: m.preference,

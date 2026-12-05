@@ -26,7 +26,7 @@ import {
 } from './missingness.js';
 import { degradationOf, type Degradation } from './declarations.js';
 import {
-  ScaleDeclaration, isOrdered, resolveScale, validateMeasurement, valueRefusal, type Measurement,
+  ScaleDeclaration, TARGET_FLOOR_MESSAGE, isOrdered, resolveScale, validateMeasurement, valueRefusal, type Measurement,
 } from './measurement.js';
 import { axisGroups, makeInapplicability, membersOfGroup } from './groups.js';
 import { Rendition, validateEvidence, type EvidenceRuleId } from './evidence.js';
@@ -524,6 +524,21 @@ export function validateAnalysis(
     if (c.defaultMeasurement) {
       for (const p of validateMeasurement(c.defaultMeasurement, `criteria[${i}].defaultMeasurement`)) {
         err('measurement-well-formed', p.path, p.message, 'see the message: it states the rule.');
+      }
+    }
+    if (c.acceptability) {
+      // A criterion-level floor is what screening reads. On a `target` measurement it has no direction
+      // to be a floor along (ADR-0019 clause 7), and screening would test it as a plain minimum (#143).
+      // Judged on the measurement each declared measure resolves to, as the substitution weight is below.
+      const resolved: Measurement[] = a.measures.length > 0
+        ? a.measures.flatMap(({ name }) => measurementFor(c, name) ?? [])
+        : [...declared.map(([, m]) => m), ...(c.defaultMeasurement ? [c.defaultMeasurement] : [])];
+      if (resolved.some((m) => m.preference === 'target')) {
+        err(
+          'measurement-well-formed', `criteria[${i}].acceptability`,
+          `criterion "${c.id}" carries an acceptability floor but has a "target" preference: ${TARGET_FLOOR_MESSAGE}`,
+          'remove the floor, or declare a direction (increasing or decreasing) it can be a floor along.',
+        );
       }
     }
     if (c.weights?.substitution !== undefined) {

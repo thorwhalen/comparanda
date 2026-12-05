@@ -72,6 +72,11 @@ export function isOrdered(level: LevelOfMeasurement): boolean {
 export const Preference = z.enum(['increasing', 'decreasing', 'target', 'ordered', 'none']);
 export type Preference = z.infer<typeof Preference>;
 
+/** Why a floor cannot sit on a `target` preference; one wording for every place that refuses it (#143). */
+export const TARGET_FLOOR_MESSAGE =
+  'deviation from a target runs both ways, so a floor has no direction to be a floor along, ' +
+  'and comparing by distance needs a metric (ADR-0019 clause 7)';
+
 /**
  * Whether a preference direction admits a dominance comparison, and so an acceptability floor.
  *
@@ -499,7 +504,7 @@ export function validateMeasurement(m: Measurement, path = ''): MeasurementProbl
     problems.push({
       path: at('acceptability'),
       message: m.preference === 'target'
-        ? 'an acceptability floor is not allowed on a "target" preference in v1: deviation from a target runs both ways, so a floor has no direction to be a floor along, and comparing by distance needs a metric (ADR-0019 clause 7)'
+        ? `an acceptability floor is not allowed on a "target" preference in v1: ${TARGET_FLOOR_MESSAGE}`
         : `an acceptability floor needs a direction of preference (got "${m.preference}")`,
     });
   }

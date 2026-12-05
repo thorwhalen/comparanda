@@ -61,6 +61,12 @@ export function screen(a: Analysis, measure: string): ScreeningResult {
     if (!acc) continue;
     const m = measurementFor(crit, measure);
     if (!m) continue;
+    // A floor on a `target` has no direction to be a floor along (ADR-0019 clause 7, #143):
+    // validation refuses it, and an unvalidated document is not screened as if it were a minimum.
+    if (m.preference === 'target') {
+      notes.push(`criterion "${crit.id}" has a floor on a "target" preference, which is not screened (ADR-0019 clause 7).`);
+      continue;
+    }
     screenedOn.push(crit.id);
 
     for (const alt of a.alternatives) {
