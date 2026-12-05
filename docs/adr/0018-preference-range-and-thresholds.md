@@ -218,3 +218,19 @@ wording is verbatim, the veto definition at **§2.4**. It may be quoted. The par
 the record of what was true when this ADR was written. Full record: **ADR-0015, amendment of
 2026-08-22**. Nothing in this ADR's decision changes — it still ships `indifference` (`q`) and
 `preferenceThreshold` (`p`) only, and still proposes no ELECTRE-sense `v`.
+
+### 2026-12-05 — `target` admits no acceptability floor, and is not comparable by `atLeastAsGood` (#143)
+
+- **Status:** accepted
+- **Date:** 2026-12-05
+- **Deciders:** Thor Whalen ("For the decisions: use recommended", owner, 2026-12-04; option 1 of the issue, reversible)
+
+The 2026-08-21 amendment above says `admitsDominance` admits `increasing`, `decreasing` and `target`. It did so only because acceptability validation used it, while dominance itself already excluded `target` (ADR-0019 clause 7: comparing by distance to a target needs a metric, which smuggles a cardinal assumption back in). That left three inconsistencies: `atLeastAsGood` ranked `target` by distance, screening treated a floor on a `target` criterion as a plain minimum (wrong for "closeness to an ideal"), and the name `admitsDominance` overstated what it admitted. Resolved by taking `target` out of all of them:
+
+- `admitsDominance` is true for `increasing` and `decreasing` only.
+- A floor is refused on a `target` preference at both places it lives: `validateMeasurement` refuses `Measurement.acceptability`, and `validateAnalysis` refuses the criterion-level `acceptability` (the one screening and the affordances read, ADR-0015) when any measurement it applies to is `target`. Both messages name ADR-0019 clause 7. The other non-directional preferences (`ordered`, `none`) keep their existing behaviour.
+- `screen()` and the affordances' `screens()` skip a floor on a `target` criterion (screening says so in its notes) rather than test it as a minimum, so a document that skipped validation is not read wrongly.
+- `atLeastAsGood` answers `undefined` ("not comparable") for `target`, as it already did for `ordered` and `none`.
+- Dominance still names `target` among the criteria it excluded, with the reason `target-preference`.
+
+No schema field changes, so no schema version moves and the `schema-v3` tag is untouched. No shipped example or fixture carries a floor on a `target` criterion; a document that did would stop validating. The companion agent repo writes criterion-level floors and does not yet refuse one on a `target` preference; that is its follow-up. A band (`[lo, hi]` around the target) is a schema addition and a product decision, left for later. `Measurement.acceptability` looks like a second home for the same fact as the criterion's; whether to keep both is a separate question.

@@ -72,9 +72,20 @@ export function isOrdered(level: LevelOfMeasurement): boolean {
 export const Preference = z.enum(['increasing', 'decreasing', 'target', 'ordered', 'none']);
 export type Preference = z.infer<typeof Preference>;
 
-/** Whether a preference direction admits a dominance comparison. */
+/** Why a floor cannot sit on a `target` preference; one wording for every place that refuses it (#143). */
+export const TARGET_FLOOR_MESSAGE =
+  'deviation from a target runs both ways, so a floor has no direction to be a floor along, ' +
+  'and comparing by distance needs a metric (ADR-0019 clause 7)';
+
+/**
+ * Whether a preference direction admits a dominance comparison, and so an acceptability floor.
+ *
+ * `increasing` and `decreasing` only. `target` is not here in v1 (ADR-0019 clause 7): comparing by
+ * distance to a target needs a metric, and a floor on "closeness to an ideal" has no direction to
+ * be a floor along. A band around the target would be a schema addition, so it is not offered.
+ */
 export function admitsDominance(pref: Preference): boolean {
-  return pref === 'increasing' || pref === 'decreasing' || pref === 'target';
+  return pref === 'increasing' || pref === 'decreasing';
 }
 
 /**
@@ -492,7 +503,9 @@ export function validateMeasurement(m: Measurement, path = ''): MeasurementProbl
   if (m.acceptability && !admitsDominance(m.preference)) {
     problems.push({
       path: at('acceptability'),
-      message: `an acceptability floor needs a direction of preference (got "${m.preference}")`,
+      message: m.preference === 'target'
+        ? `an acceptability floor is not allowed on a "target" preference in v1: ${TARGET_FLOOR_MESSAGE}`
+        : `an acceptability floor needs a direction of preference (got "${m.preference}")`,
     });
   }
 
@@ -527,7 +540,8 @@ export function validateMeasurement(m: Measurement, path = ''): MeasurementProbl
  * Whether `a` is at least as good as `b` on this measurement.
  *
  * Undefined -- and returns `undefined` rather than guessing -- when the
- * preference admits no dominance comparison.
+ * preference admits no dominance comparison: `ordered`, `none`, and `target`
+ * (ADR-0019 clause 7: distance to a target is a metric, which is not ordinal).
  */
 export function atLeastAsGood(m: Measurement, a: number, b: number): boolean | undefined {
   switch (m.preference) {
@@ -535,11 +549,6 @@ export function atLeastAsGood(m: Measurement, a: number, b: number): boolean | u
       return a >= b;
     case 'decreasing':
       return a <= b;
-    case 'target': {
-      const t = m.range?.target;
-      if (t === undefined) return undefined;
-      return Math.abs(a - t) <= Math.abs(b - t);
-    }
     default:
       return undefined;
   }

@@ -66,6 +66,28 @@ describe('a money criterion needs no new code', () => {
   });
 });
 
+describe('a target criterion is outside dominance, floors and ordinal comparison in v1 (#143, ADR-0019 clause 7)', () => {
+  const target: Measurement = { level: 'interval', preference: 'target', range: { min: 0, max: 10, target: 5 } };
+
+  it('is not comparable: no direction, so atLeastAsGood answers undefined either way', () => {
+    expect(admitsDominance('target')).toBe(false);
+    expect(atLeastAsGood(target, 5, 9)).toBeUndefined();
+    expect(atLeastAsGood(target, 9, 5)).toBeUndefined();
+  });
+
+  it('refuses an acceptability floor, naming the clause', () => {
+    const problems = validateMeasurement({ ...target, acceptability: { threshold: 4, rationale: 'closeness' } } as Measurement);
+    expect(problems.map((p) => p.path)).toContain('acceptability');
+    expect(problems.find((p) => p.path === 'acceptability')!.message).toMatch(/"target".*ADR-0019 clause 7/);
+  });
+
+  it('still validates without a floor, and the other non-directional preferences keep their message', () => {
+    expect(validateMeasurement(target)).toEqual([]);
+    const ordered = validateMeasurement({ level: 'ordinal', preference: 'ordered', levels: [1, 2, 3], acceptability: { threshold: 2, rationale: 'x' } } as Measurement);
+    expect(ordered.find((p) => p.path === 'acceptability')!.message).toMatch(/needs a direction of preference/);
+  });
+});
+
 describe('anchors are checked from the document alone', () => {
   const anchors = (levels: Record<string, string>, requires: string[]): AnchorSet => ({
     levels, contentHash: 'sha256:test', requires,

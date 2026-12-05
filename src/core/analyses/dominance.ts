@@ -238,11 +238,11 @@ function prepare(a: Analysis, opts: DominanceOptions): Prepared {
     const m = crit ? measurementFor(crit, opts.measure) : undefined;
     if (!m) { excluded.push({ criterionId: cid, reason: 'no-declared-range' }); continue; }
     if (!isOrdered(m.level)) { excluded.push({ criterionId: cid, reason: 'nominal' }); continue; }
-    if (!admitsDominance(m.preference)) { excluded.push({ criterionId: cid, reason: 'no-preference-direction' }); continue; }
     // ADR-0019 clause 7 (and ADR-0018): `target` ships in the schema and is
     // excluded from strict dominance in v1. Comparing by distance to the target
     // needs a distance metric, which smuggles a cardinal assumption back in.
     if (m.preference === 'target') { excluded.push({ criterionId: cid, reason: 'target-preference' }); continue; }
+    if (!admitsDominance(m.preference)) { excluded.push({ criterionId: cid, reason: 'no-preference-direction' }); continue; }
     if (!m.range) { excluded.push({ criterionId: cid, reason: 'no-declared-range' }); continue; }
     basis.push(cid);
     measurements.set(cid, m);
