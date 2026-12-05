@@ -218,3 +218,18 @@ wording is verbatim, the veto definition at **§2.4**. It may be quoted. The par
 the record of what was true when this ADR was written. Full record: **ADR-0015, amendment of
 2026-08-22**. Nothing in this ADR's decision changes — it still ships `indifference` (`q`) and
 `preferenceThreshold` (`p`) only, and still proposes no ELECTRE-sense `v`.
+
+### 2026-12-05 — `target` admits no acceptability floor, and is not comparable by `atLeastAsGood` (#143)
+
+- **Status:** accepted
+- **Date:** 2026-12-05
+- **Deciders:** Thor Whalen ("For the decisions: use recommended", owner, 2026-12-04; option 1 of the issue, reversible)
+
+The 2026-08-21 amendment above says `admitsDominance` admits `increasing`, `decreasing` and `target`. It did so only because acceptability validation used it, while dominance itself already excluded `target` (ADR-0019 clause 7: comparing by distance to a target needs a metric, which smuggles a cardinal assumption back in). That left three inconsistencies: `atLeastAsGood` ranked `target` by distance, screening treated a floor on a `target` criterion as a plain minimum (wrong for "closeness to an ideal"), and the name `admitsDominance` overstated what it admitted. Resolved by taking `target` out of all three:
+
+- `admitsDominance` is true for `increasing` and `decreasing` only.
+- `validateMeasurement` refuses an `acceptability` floor on a `target` preference, with a message naming ADR-0019 clause 7. The other non-directional preferences (`ordered`, `none`) keep their existing message.
+- `atLeastAsGood` answers `undefined` ("not comparable") for `target`, as it already did for `ordered` and `none`.
+- Dominance still names `target` among the criteria it excluded, with the reason `target-preference`.
+
+No schema field changes, so no schema version moves and the `schema-v3` tag is untouched. No shipped fixture or companion output carries a floor on a `target` criterion; a document that did would stop validating. A band (`[lo, hi]` around the target) is a schema addition and a product decision, left for later.
