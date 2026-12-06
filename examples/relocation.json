@@ -459,6 +459,20 @@
       "normaliserId": "nfc-v1",
       "retrievedAt": "2026-08-22T09:00:00Z",
       "label": "Berlin rent index 2026"
+    },
+    {
+      "id": "r-agent-brief",
+      "originalLocator": "file:agent-notes/relocation-brief.md",
+      "originalSha256": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+      "normaliserId": "nfc-v1",
+      "retrievedAt": "2026-08-22T09:00:00Z",
+      "label": "Producing agent's own relocation brief",
+      "agentProduced": {
+        "reasons": [
+          "written by the producing agent, not fetched",
+          "re-ingested from the agent's earlier notes"
+        ]
+      }
     }
   ],
   "procedures": [

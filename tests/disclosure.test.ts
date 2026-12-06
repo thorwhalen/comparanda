@@ -61,7 +61,7 @@ describe('projectForReader', () => {
 
   it('drops a rendition only projected-out evidence cited, and keeps the rest', () => {
     const { analysis } = projectForReader(relocation(), reviewer);
-    expect(analysis.renditions.map((r) => r.id)).toEqual(['r-berlin-rent']);
+    expect(analysis.renditions.map((r) => r.id)).toEqual(['r-berlin-rent', 'r-agent-brief']);
   });
 
   it('gives the owner the document unchanged', () => {
