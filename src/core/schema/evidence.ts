@@ -149,6 +149,13 @@ export const Rendition = z.strictObject({
   retrievedAt: z.optional(z.string()),
   /** Human-facing title, for the link a reader follows. */
   label: z.optional(z.string()),
+  /**
+   * Marks a source the producing agent itself wrote (a re-ingested agent summary), with why (#404,
+   * request 24). Absent means *not marked*: never defaulted, and not a claim that the source is a
+   * fetched one. A reader of an exported analysis needs it to tell the two apart, and a citation's
+   * `sourceType` rests on it. `reasons` are the producer's own words, one per ground for the marking.
+   */
+  agentProduced: z.optional(z.strictObject({ reasons: z.array(z.string()) })),
 });
 export type Rendition = z.infer<typeof Rendition>;
 

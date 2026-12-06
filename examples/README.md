@@ -72,6 +72,7 @@ emitted in its output shape.
 It exercises what the clean example does not:
 
 - every selector type's newest members: one evidence reference carries a `PageSelector` ("iv" at index 3) and a `FragmentSelector` beside its text quote (#403);
+- a rendition marked `agentProduced` (the producing agent's own brief, with the reasons), beside renditions that are not (#404);
 - all six core missingness codes, plus a whole `not-applicable` group block;
 - criterion groups (cost / climate / logistics / EU residency) and alternative groups
   (Europe / Asia / Americas);

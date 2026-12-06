@@ -2808,6 +2808,21 @@
           },
           "label": {
             "type": "string"
+          },
+          "agentProduced": {
+            "type": "object",
+            "properties": {
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "reasons"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

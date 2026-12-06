@@ -178,7 +178,7 @@ export function createMigrationChain(
 export const DOCUMENT_MIGRATIONS: readonly Migration[] = Object.freeze([
   { from: 1, describes: 'adds Assertion.confidence, Measurement.neutral and four reject codes; v1 documents stay valid', migrate: (doc) => doc },
   { from: 2, describes: 'adds the optional Assertion.dependsOn (criterion ids) and the optional Analysis.savedViews and viewSequences; v2 documents stay valid', migrate: (doc) => doc },
-  { from: 3, describes: 'adds the optional selector types PageSelector{index, label} and FragmentSelector{value, conformsTo}; v3 documents stay valid', migrate: (doc) => doc },
+  { from: 3, describes: 'adds the optional selector types PageSelector{index, label} and FragmentSelector{value, conformsTo} and the optional Rendition.agentProduced{reasons}; v3 documents stay valid', migrate: (doc) => doc },
 ]);
 
 /** The analysis document's chain, towards `SCHEMA_VERSION`. */
