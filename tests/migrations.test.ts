@@ -126,18 +126,27 @@ describe('the package chain, towards SCHEMA_VERSION', () => {
 
   it('migrates the version-1 fixture to the current version, reports the shipped step, and validates', () => {
     const r = migrate(languagesV1());
-    expect(r.path).toEqual([1, 2, SCHEMA_VERSION]);
+    expect(r.path).toEqual([1, 2, 3, SCHEMA_VERSION]);
     expect(r.applied).toEqual(DOCUMENT_MIGRATIONS.map((m) => m.describes));
     // The additive step changes the version and nothing else.
     expect(r.document).toEqual({ ...languagesV1(), schemaVersion: SCHEMA_VERSION });
     expect(validateAnalysis(r.document).ok).toBe(true);
   });
 
-  it('migrates the version-2 fixture by the one step from 2, which changes the version and nothing else (#390)', () => {
+  it('migrates the version-2 fixture by the steps from 2 and 3, which change the version and nothing else (#390, #403)', () => {
     const r = migrate(languagesV2());
-    expect(r.path).toEqual([2, 3]);
-    expect(r.applied).toEqual([DOCUMENT_MIGRATIONS.find((m) => m.from === 2)!.describes]);
-    expect(r.document).toEqual({ ...languagesV2(), schemaVersion: 3 });
+    expect(r.path).toEqual([2, 3, 4]);
+    expect(r.applied).toEqual([2, 3].map((v) => DOCUMENT_MIGRATIONS.find((m) => m.from === v)!.describes));
+    expect(r.document).toEqual({ ...languagesV2(), schemaVersion: 4 });
+    expect(validateAnalysis(r.document).ok).toBe(true);
+  });
+
+  it('migrates the version-3 fixture by the one step from 3, which changes the version and nothing else (#403)', () => {
+    const v3 = JSON.parse(readFileSync(join(here, 'fixtures', 'languages.v3.json'), 'utf8'));
+    const r = migrate(v3);
+    expect(r.path).toEqual([3, 4]);
+    expect(r.applied).toEqual([DOCUMENT_MIGRATIONS.find((m) => m.from === 3)!.describes]);
+    expect(r.document).toEqual({ ...v3, schemaVersion: 4 });
     expect(validateAnalysis(r.document).ok).toBe(true);
   });
 

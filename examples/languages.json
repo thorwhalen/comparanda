@@ -1,6 +1,6 @@
 {
   "id": "languages",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "title": "Choosing a language for the ingest service",
   "subject": {
     "question": "Which language should the new ingest service be written in?",

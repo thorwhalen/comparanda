@@ -1,6 +1,6 @@
 {
   "id": "relocation",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "title": "Where to live next",
   "subject": {
     "question": "Which city should we move to next year?",
@@ -543,6 +543,16 @@
                 {
                   "type": "TextQuoteSelector",
                   "exact": "Mittelwert 14,80 EUR je Quadratmeter"
+                },
+                {
+                  "type": "PageSelector",
+                  "index": 3,
+                  "label": "iv"
+                },
+                {
+                  "type": "FragmentSelector",
+                  "value": "page=4",
+                  "conformsTo": "https://www.rfc-editor.org/info/rfc3778"
                 }
               ],
               "check": {
