@@ -42,6 +42,34 @@ export const PageRegionSelector = z.strictObject({
   rect: z.optional(z.strictObject({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })),
 });
 
+/**
+ * A whole page, for paged documents, with the label the page prints (#403, request 23).
+ *
+ * `index` is 0-based like `PageRegionSelector.page`; `label` is what the page shows ("iv", "217"),
+ * which a journal PDF does not keep equal to the index. Use `PageRegionSelector` when a box on the
+ * page matters; this one is for "page iv" and nothing narrower.
+ */
+export const PageSelector = z.strictObject({
+  type: z.literal('PageSelector'),
+  index: z.number(),
+  label: z.string(),
+});
+
+/**
+ * A fragment of a resource under a named syntax (W3C Web Annotation `FragmentSelector`; #403,
+ * request 23): a media fragment, an RFC 3778 `page=` fragment, a PDF open parameter.
+ *
+ * `conformsTo` is the URI of the specification `value` follows, so a reader knows how to read it;
+ * without it the value is opaque. A text-fragment link (`#:~:text=`) is rendered from a text quote
+ * and never stored, so it is not what this is for. A line range's `contentHash` does not travel
+ * here: the integrity check stays on the `LineRangeSelector` it protects.
+ */
+export const FragmentSelector = z.strictObject({
+  type: z.literal('FragmentSelector'),
+  value: z.string(),
+  conformsTo: z.optional(z.string()),
+});
+
 /** A line range, for source code. Line numbers drift, hence `contentHash`. */
 export const LineRangeSelector = z.strictObject({
   type: z.literal('LineRangeSelector'),
@@ -69,6 +97,8 @@ export const Selector = z.discriminatedUnion('type', [
   TextQuoteSelector,
   TextPositionSelector,
   PageRegionSelector,
+  PageSelector,
+  FragmentSelector,
   LineRangeSelector,
   TimeRangeSelector,
   PathSelector,

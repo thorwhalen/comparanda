@@ -219,3 +219,7 @@ The owner accepted #188's recommendation. Against today's figures (the shipped p
 ### 2026-11-23 — clause 8's limit rises from 213 kB to 214 kB for the Safari focus fixes (#332, #383)
 
 The shell had reached 218,111 of 218,112 bytes, so every change that touched the standalone page failed the budget, and #363 had already dropped a guard to fit. The Safari focus fixes (+282 bytes, #383) and #371's second part (+~40 bytes) were waiting on it. The limit moves by 1 kB, which covers both and leaves about 700 bytes. Further raises follow the same rule as this one: one amendment line per raise, naming the feature that spends the bytes, so the limit stays a decision per feature (the "reservation ledger" asked for in #332) rather than a number that drifts. Reversible: lower the constant.
+
+### 2026-12-06 — clause 8's limit rises from 214 kB to 215 kB for the page and fragment selectors (#403)
+
+`PageSelector` and `FragmentSelector` (request 23) add two members to the stored selector union, which the standalone page's validator carries: +41 bytes took the shell to 219,177 of 219,136, so every change touching the page failed the budget. The limit moves by 1 kB (to 220,160), which covers this and leaves about 1 kB for request 24's one optional `Rendition` field. Nothing was cut to fit: the added code is the two schemas themselves.
