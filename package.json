@@ -89,7 +89,7 @@
     "typecheck": "tsc --noEmit",
     "lint:boundaries": "tsx scripts/check-boundaries.ts",
     "check": "pnpm typecheck && pnpm lint:boundaries && pnpm test",
-    "prepublishOnly": "pnpm check && pnpm build && pnpm emit-schema && pnpm lint:package",
+    "prepublishOnly": "pnpm build && pnpm check && pnpm emit-schema && pnpm lint:package",
     "lint:package": "publint --strict && attw --pack . --profile node16",
     "test:standalone": "vitest run --config vitest.standalone.config.ts",
     "test:a11y": "vitest run --config vitest.a11y.config.ts"
