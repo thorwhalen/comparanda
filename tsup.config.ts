@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { defineConfig, type Options } from 'tsup';
 
 import { packageOf, PREBUNDLED_SUFFIX } from './src/build/budget.js';
+import { newestSchema } from './src/build/stale.js';
 
 /**
  * Beside the pre-bundled standalone entry, which packages are inside it and how
@@ -72,6 +73,8 @@ export default defineConfig([
   // The `comparanda` command.
   {
     entry: { cli: 'src/cli.ts' },
+    // Which schema this build was made from, so the CLI can say it is stale (#409).
+    define: { 'process.env.COMPARANDA_SCHEMA_FINGERPRINT': JSON.stringify(newestSchema(new URL('./schema/', import.meta.url))?.fingerprint ?? '') },
     format: ['esm'],
     platform: 'node',
     clean: false,
