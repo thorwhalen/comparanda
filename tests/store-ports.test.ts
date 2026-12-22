@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION } from '../src/core/schema/analysis.js';
 /**
  * The ports, and getCapabilities as the single source of truth (#72, ADR-0006
  * as amended, ADR-0013).
@@ -330,7 +331,7 @@ describe('subscribe: the analysis source is load-and-subscribe (ADR-0013, ADR-00
     guarded.subscribe!((e) => heard.push(e));
     await expect(frozen.update(a.id, { title: 'x' })).rejects.toThrow(/read-only/);
     // A schema version the write path refuses (revisionProblems).
-    await expect(guarded.update(a.id, { schemaVersion: 5 } as never)).rejects.toThrow(/refused/);
+    await expect(guarded.update(a.id, { schemaVersion: SCHEMA_VERSION + 1 } as never)).rejects.toThrow(/refused/);
     expect(heard).toEqual([]);
   });
 

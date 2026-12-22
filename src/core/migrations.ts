@@ -13,6 +13,7 @@
  * itself.
  */
 import { SCHEMA_VERSION } from './schema/analysis.js';
+import { PageRegionSelector, PageSelector } from './schema/evidence.js';
 
 /** A document at some schema version, before validation. */
 export type VersionedDocument = Record<string, unknown> & { schemaVersion?: number };
@@ -164,6 +165,30 @@ export function createMigrationChain(
 }
 
 /**
+ * The step from 4 (#408): version 5 requires page numbers to be non-negative whole numbers and a `PageSelector` label
+ * to be non-empty. A selector that version 4 admitted and version 5 refuses is kept, unaltered, as an opaque
+ * `FragmentSelector` whose `value` is its JSON: no page number or label is guessed, and the reference still names a
+ * span. A selector that was already wrong in another way is left for `validateAnalysis` to report.
+ */
+function keepLoosePageSelectors(doc: VersionedDocument): VersionedDocument {
+  const isObject = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const each = (x: unknown, key: string, f: (v: unknown) => unknown): unknown =>
+    isObject(x) && Array.isArray(x[key]) ? { ...x, [key]: (x[key] as unknown[]).map(f) } : x;
+  const isPage = (n: unknown) => typeof n !== 'number' || (Number.isInteger(n) && n >= 0);
+  const selector = (s: unknown): unknown => {
+    if (!isObject(s)) return s;
+    const loose =
+      s.type === 'PageSelector' ? (!isPage(s.index) || s.label === '')
+        && PageSelector.safeParse({ ...s, index: typeof s.index === 'number' ? 0 : s.index, label: s.label === '' ? '-' : s.label }).success
+      : s.type === 'PageRegionSelector' ? !isPage(s.page) && PageRegionSelector.safeParse({ ...s, page: 0 }).success
+      : false;
+    return loose ? { type: 'FragmentSelector', value: JSON.stringify(s) } : s;
+  };
+  return each(doc, 'cells', (cell) =>
+    each(cell, 'assertions', (a) => each(a, 'evidence', (ref) => each(ref, 'selectors', selector)))) as VersionedDocument;
+}
+
+/**
  * The analysis document's shipped migration steps, one per version bump.
  *
  * Version 3 adds `Assertion.dependsOn` (request 21), optional, so the step from 2 changes nothing but the version.
@@ -175,14 +200,15 @@ export function createMigrationChain(
  * rather than a registration call at module scope, so a bundler under
  * `sideEffects: false` cannot drop it.
  */
-export const DOCUMENT_MIGRATIONS: readonly Migration[] = Object.freeze([
+export const DOCUMENT_MIGRATIONS: readonly Migration[] = /* @__PURE__ */ Object.freeze([
   { from: 1, describes: 'adds Assertion.confidence, Measurement.neutral and four reject codes; v1 documents stay valid', migrate: (doc) => doc },
   { from: 2, describes: 'adds the optional Assertion.dependsOn (criterion ids) and the optional Analysis.savedViews and viewSequences; v2 documents stay valid', migrate: (doc) => doc },
   { from: 3, describes: 'adds the optional selector types PageSelector{index, label} and FragmentSelector{value, conformsTo} and the optional Rendition.agentProduced{reasons}; v3 documents stay valid', migrate: (doc) => doc },
+  { from: 4, describes: 'requires whole, non-negative page numbers and a non-empty page label; a selector without them becomes an opaque FragmentSelector', migrate: keepLoosePageSelectors },
 ]);
 
 /** The analysis document's chain, towards `SCHEMA_VERSION`. */
-const documentChain = createMigrationChain({ currentVersion: SCHEMA_VERSION, steps: DOCUMENT_MIGRATIONS });
+const documentChain = /* @__PURE__ */ createMigrationChain({ currentVersion: SCHEMA_VERSION, steps: DOCUMENT_MIGRATIONS });
 
 /** Register a migration on the analysis document's chain. */
 export function registerMigration(m: Migration): void {

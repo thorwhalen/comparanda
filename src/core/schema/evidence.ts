@@ -16,6 +16,12 @@
  */
 import * as z from 'zod/mini';
 
+/**
+ * A 0-based page number: a non-negative whole number (#408, schema version 5). `multipleOf` rather than `z.int()`,
+ * whose extra code put the standalone page over its byte budget.
+ */
+const PageNumber = z.number().check(z.multipleOf(1), z.gte(0));
+
 /** Exact text plus enough context to relocate it after an edit. */
 export const TextQuoteSelector = z.strictObject({
   type: z.literal('TextQuoteSelector'),
@@ -33,11 +39,12 @@ export const TextPositionSelector = z.strictObject({
 
 /**
  * A page and a rectangle, for PDFs and images. `page` is 0-based (the first page is 0); the number printed on
- * the page is a separate label. The schema takes any number: readers are told the unit and base, not enforced (#387).
+ * the page is a separate label. The base and the whole-number rule are enforced since version 5 (#408); the unit of
+ * `rect` is stated to readers, not enforced (#387).
  */
 export const PageRegionSelector = z.strictObject({
   type: z.literal('PageRegionSelector'),
-  page: z.number(),
+  page: PageNumber,
   /** Fractions of page width/height in 0..1 (x + w and y + h at most 1), never pixels, so the box survives a re-render at another DPI. */
   rect: z.optional(z.strictObject({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })),
 });
@@ -51,8 +58,8 @@ export const PageRegionSelector = z.strictObject({
  */
 export const PageSelector = z.strictObject({
   type: z.literal('PageSelector'),
-  index: z.number(),
-  label: z.string(),
+  index: PageNumber,
+  label: z.string().check(z.minLength(1)),
 });
 
 /**
