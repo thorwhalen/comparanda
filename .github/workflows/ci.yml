@@ -52,6 +52,9 @@ jobs:
         # subpath exports at all) is ignored rather than papered over.
         run: pnpm lint:package
 
+      - name: The packed package installs and its imports run
+        run: node scripts/check-install.mjs
+
       - name: Core bundle contains no view code
         # The static check above runs again against the real build, where the
         # metafile can be read. This is the half that actually proves it.
