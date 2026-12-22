@@ -126,28 +126,56 @@ describe('the package chain, towards SCHEMA_VERSION', () => {
 
   it('migrates the version-1 fixture to the current version, reports the shipped step, and validates', () => {
     const r = migrate(languagesV1());
-    expect(r.path).toEqual([1, 2, 3, SCHEMA_VERSION]);
+    expect(r.path).toEqual([1, 2, 3, 4, SCHEMA_VERSION]);
     expect(r.applied).toEqual(DOCUMENT_MIGRATIONS.map((m) => m.describes));
     // The additive step changes the version and nothing else.
     expect(r.document).toEqual({ ...languagesV1(), schemaVersion: SCHEMA_VERSION });
     expect(validateAnalysis(r.document).ok).toBe(true);
   });
 
-  it('migrates the version-2 fixture by the steps from 2 and 3, which change the version and nothing else (#390, #403)', () => {
+  it('migrates the version-2 fixture by the steps from 2, 3 and 4, which change the version and nothing else (#390, #403)', () => {
     const r = migrate(languagesV2());
-    expect(r.path).toEqual([2, 3, 4]);
-    expect(r.applied).toEqual([2, 3].map((v) => DOCUMENT_MIGRATIONS.find((m) => m.from === v)!.describes));
-    expect(r.document).toEqual({ ...languagesV2(), schemaVersion: 4 });
+    expect(r.path).toEqual([2, 3, 4, 5]);
+    expect(r.applied).toEqual([2, 3, 4].map((v) => DOCUMENT_MIGRATIONS.find((m) => m.from === v)!.describes));
+    expect(r.document).toEqual({ ...languagesV2(), schemaVersion: 5 });
     expect(validateAnalysis(r.document).ok).toBe(true);
   });
 
-  it('migrates the version-3 fixture by the one step from 3, which changes the version and nothing else (#403)', () => {
+  it('migrates the version-3 fixture by the steps from 3 and 4, which change the version and nothing else (#403)', () => {
     const v3 = JSON.parse(readFileSync(join(here, 'fixtures', 'languages.v3.json'), 'utf8'));
     const r = migrate(v3);
-    expect(r.path).toEqual([3, 4]);
-    expect(r.applied).toEqual([DOCUMENT_MIGRATIONS.find((m) => m.from === 3)!.describes]);
-    expect(r.document).toEqual({ ...v3, schemaVersion: 4 });
+    expect(r.path).toEqual([3, 4, 5]);
+    expect(r.applied).toEqual([3, 4].map((v) => DOCUMENT_MIGRATIONS.find((m) => m.from === v)!.describes));
+    expect(r.document).toEqual({ ...v3, schemaVersion: 5 });
     expect(validateAnalysis(r.document).ok).toBe(true);
+  });
+
+  it('keeps a version-4 document readable when a page selector broke the version-5 rules (#408)', () => {
+    const v4 = JSON.parse(readFileSync(join(here, 'fixtures', 'languages.v4.json'), 'utf8'));
+    expect(migrate(v4).document).toEqual({ ...v4, schemaVersion: 5 });
+
+    const loose = [
+      { type: 'PageSelector', index: -1.5, label: 'iv' },
+      { type: 'PageSelector', index: 2, label: '' },
+      { type: 'PageRegionSelector', page: 0.5, rect: { x: 0, y: 0, w: 1, h: 1 } },
+    ];
+    const fine = [{ type: 'PageSelector', index: 0, label: '1' }, { type: 'PageRegionSelector', page: 3 }];
+    const cell = v4.cells[0];
+    cell.assertions[0].evidence = [{ id: 'e-loose', target: 'urn:x', sourceType: 'primary', selectors: [...loose, ...fine] }];
+    const before = structuredClone(v4);
+
+    const out = migrate(v4).document as typeof v4;
+    const moved = out.cells.find((c: { alternativeId: string; criterionId: string }) =>
+      c.alternativeId === cell.alternativeId && c.criterionId === cell.criterionId);
+    expect(moved.assertions[0].evidence[0].selectors).toEqual([
+      ...loose.map((s) => ({ type: 'FragmentSelector', value: JSON.stringify(s) })), ...fine,
+    ]);
+    expect(validateAnalysis(out).ok).toBe(true);
+    expect(v4).toEqual(before); // the input is not mutated
+
+    // A selector wrong in another way too is left for the validator to name.
+    cell.assertions[0].evidence[0].selectors = [{ type: 'PageSelector', index: -1, label: 7 }];
+    expect(validateAnalysis(migrate(v4).document).ok).toBe(false);
   });
 
   it('leaves a current document alone and reports an empty chain', () => {

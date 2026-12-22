@@ -1,6 +1,6 @@
 {
   "id": "relocation",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "title": "Where to live next",
   "subject": {
     "question": "Which city should we move to next year?",

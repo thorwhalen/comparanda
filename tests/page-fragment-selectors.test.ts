@@ -47,6 +47,8 @@ describe('the selector types', () => {
   });
 
   it('require what makes them meaningful, and refuse extras', () => {
+    for (const bad of [{ index: -1 }, { index: 1.5 }, { label: '' }]) expect(PageSelector.safeParse({ ...page, ...bad }).success).toBe(false);
+    for (const p of [-1, 0.5]) expect(Selector.safeParse({ type: 'PageRegionSelector', page: p }).success).toBe(false);
     expect(PageSelector.safeParse({ type: 'PageSelector', index: 3 }).success).toBe(false);
     expect(PageSelector.safeParse({ type: 'PageSelector', label: 'iv' }).success).toBe(false);
     expect(PageSelector.safeParse({ ...page, rect: { x: 0, y: 0, w: 1, h: 1 } }).success).toBe(false);
@@ -78,12 +80,12 @@ describe('in a document', () => {
     }
   });
 
-  it('keep a document that has neither valid, and a version-3 document reaches version 4 unchanged', () => {
+  it('keep a document that has neither valid, and a version-3 document reaches the current version unchanged', () => {
     expect(ajv(withSelectors([{ type: 'TextQuoteSelector', exact: 'x' }]))).toBe(true);
     const v3 = readJson('tests/fixtures/languages.v3.json');
     expect(v3.schemaVersion).toBe(3);
     const r = migrate(v3);
-    expect(r.path).toEqual([3, 4]);
+    expect(r.path).toEqual([3, 4, 5]);
     expect({ ...r.document, schemaVersion: 3 }).toEqual(v3);
     expect(validateAnalysis(r.document).ok).toBe(true);
   });

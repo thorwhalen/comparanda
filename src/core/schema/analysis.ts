@@ -39,7 +39,7 @@ import { Rendition, validateEvidence, type EvidenceRuleId } from './evidence.js'
  * harness retrofitted after the first breaking change has to reconstruct what
  * the old shape was from memory.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** The question being decided. One per analysis. */
 export const Subject = z.strictObject({
