@@ -9,7 +9,7 @@
  * within a version, which this repository does.
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,8 +24,12 @@ export function newestSchema(schemaDir: URL | string): { version: number; finger
     const version = Math.max(0, ...readdirSync(dir).map((n) => Number(SCHEMA_FILE.exec(n)?.[1] ?? 0)));
     if (version === 0) return undefined;
     // Line endings are normalised: a Windows checkout may rewrite them.
-    const text = readFileSync(join(dir, `comparanda.v${version}.json`), 'utf8').replace(/\r\n/g, '\n');
-    return { version, fingerprint: createHash('sha256').update(text).digest('hex') };
+    const hash = createHash('sha256');
+    for (const name of [`comparanda.v${version}.json`, `vocabularies.v${version}.json`]) {
+      const path = join(dir, name);
+      if (existsSync(path)) hash.update(readFileSync(path, 'utf8').replace(/\r\n/g, '\n'));
+    }
+    return { version, fingerprint: hash.digest('hex') };
   } catch {
     return undefined; // no schema folder to compare with: say nothing rather than guess
   }
@@ -44,11 +48,12 @@ export function staleBuildMessage(
 ): string | undefined {
   const newest = newestSchema(schemaDir);
   if (newest === undefined) return undefined;
-  const rebuild = 'Rebuild: run `npm run build`.';
+  const rebuild = 'Rebuild: run `pnpm emit-schema` if the schema source changed, then `pnpm build`.';
   if (newest.version > supported) {
     return `dist is stale: it reads schema version ${supported}, but this checkout has version ${newest.version}. ${rebuild}`;
   }
-  if (newest.version === supported && builtFingerprint !== undefined && newest.fingerprint !== builtFingerprint) {
+  // Empty is unset: a build that found no schema to stamp knows nothing.
+  if (newest.version === supported && builtFingerprint && newest.fingerprint !== builtFingerprint) {
     return `dist is stale: schema version ${supported} has changed since it was built. ${rebuild}`;
   }
   return undefined;
