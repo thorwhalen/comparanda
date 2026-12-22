@@ -1,13 +1,13 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { staleBuildMessage } from '../src/build/stale.js';
+import { newestSchema, staleBuildMessage } from '../src/build/stale.js';
 import { SCHEMA_VERSION } from '../src/core/schema/analysis.js';
 
-const dist = fileURLToPath(new URL('../dist/index.js', import.meta.url));
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 
 function schemaDir(...versions: number[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'comparanda-schema-'));
@@ -25,13 +25,29 @@ describe('a stale build', () => {
     expect(staleBuildMessage(join(schemaDir(), 'absent'))).toBeUndefined();
   });
 
+  it('is named when the current version changed after the build', () => {
+    const dir = schemaDir(SCHEMA_VERSION);
+    const built = newestSchema(dir)!.fingerprint;
+    expect(staleBuildMessage(dir, { builtFingerprint: built })).toBeUndefined();
+    writeFileSync(join(dir, `comparanda.v${SCHEMA_VERSION}.json`), '{"added": true}');
+    expect(staleBuildMessage(dir, { builtFingerprint: built })).toMatch(/has changed since it was built/);
+  });
+
+  it('ignores line endings', () => {
+    const dir = schemaDir(SCHEMA_VERSION);
+    writeFileSync(join(dir, `comparanda.v${SCHEMA_VERSION}.json`), '{\n}\n');
+    const lf = newestSchema(dir)!.fingerprint;
+    writeFileSync(join(dir, `comparanda.v${SCHEMA_VERSION}.json`), '{\r\n}\r\n');
+    expect(newestSchema(dir)!.fingerprint).toBe(lf);
+  });
+
   it('agrees with the repository schema folder', () => {
     expect(staleBuildMessage(new URL('../schema/', import.meta.url))).toBeUndefined();
   });
 
   // Only where a build exists: CI tests before it builds.
-  it.runIf(existsSync(dist))('does not describe this checkout\'s dist', async () => {
-    const built = (await import(/* @vite-ignore */ pathToFileURL(dist).href)) as { SCHEMA_VERSION: number };
-    expect(built.SCHEMA_VERSION, 'dist is stale. Rebuild: run `npm run build`').toBe(SCHEMA_VERSION);
+  it.runIf(existsSync(cli))('does not describe this checkout\'s dist', () => {
+    const { fingerprint } = newestSchema(new URL('../schema/', import.meta.url))!;
+    expect(readFileSync(cli, 'utf8').includes(fingerprint), 'dist is stale. Rebuild: run `npm run build`').toBe(true);
   });
 });
