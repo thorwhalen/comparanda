@@ -74,7 +74,7 @@ describe('in a document', () => {
   });
 
   it('are refused in malformed form by the JSON Schema artifact too', () => {
-    for (const bad of [{ type: 'PageSelector', index: 3 }, { type: 'FragmentSelector', value: 4 }, { ...page, index: 'three' }]) {
+    for (const bad of [{ type: 'PageSelector', index: 3 }, { type: 'FragmentSelector', value: 4 }, { ...page, index: 'three' }, { ...page, index: -1 }, { ...page, index: 0.5 }, { ...page, label: '' }]) {
       expect(ajv(withSelectors([bad])), JSON.stringify(bad)).toBe(false);
       expect(validateAnalysis(withSelectors([bad])).ok, JSON.stringify(bad)).toBe(false);
     }

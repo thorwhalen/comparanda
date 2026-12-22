@@ -174,9 +174,14 @@ function keepLoosePageSelectors(doc: VersionedDocument): VersionedDocument {
   const isObject = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === 'object' && !Array.isArray(x);
   const each = (x: unknown, key: string, f: (v: unknown) => unknown): unknown =>
     isObject(x) && Array.isArray(x[key]) ? { ...x, [key]: (x[key] as unknown[]).map(f) } : x;
-  const isPage = (n: unknown) => typeof n !== 'number' || (Number.isInteger(n) && n >= 0);
+  // A non-finite number (`1e999`) is no JSON value a version-4 document could hold: it stays, and validation refuses it.
+  const isPage = (n: unknown) => typeof n !== 'number' || !Number.isFinite(n) || (Number.isInteger(n) && n >= 0);
   const selector = (s: unknown): unknown => {
     if (!isObject(s)) return s;
+    // An empty label beside a good page number: the page itself is still known, so it is kept as a page region.
+    const empty = { type: 'PageSelector', index: s.index, label: '' };
+    if (s.label === '' && typeof s.index === 'number' && isPage(s.index) && Number.isFinite(s.index) && JSON.stringify(s) === JSON.stringify(empty))
+      return { type: 'PageRegionSelector', page: s.index };
     const loose =
       s.type === 'PageSelector' ? (!isPage(s.index) || s.label === '')
         && PageSelector.safeParse({ ...s, index: typeof s.index === 'number' ? 0 : s.index, label: s.label === '' ? '-' : s.label }).success
@@ -191,6 +196,9 @@ function keepLoosePageSelectors(doc: VersionedDocument): VersionedDocument {
 /**
  * The analysis document's shipped migration steps, one per version bump.
  *
+ * Version 5 requires whole, non-negative page numbers and a non-empty page label (request 25): a selector that
+ * broke these is kept as opaque JSON, and an empty label beside a good page number leaves a `PageRegionSelector` for that page.
+ * Version 4 adds the page and fragment selectors and `Rendition.agentProduced` (requests 23, 24), all optional.
  * Version 3 adds `Assertion.dependsOn` (request 21), optional, so the step from 2 changes nothing but the version.
  * Version 2 adds `Assertion.confidence` (request 17) -- optional, so a version-1
  * document is already a version-2 document and the step changes nothing but the

@@ -17,7 +17,7 @@ function schemaDir(...versions: number[]): string {
 
 describe('a stale build', () => {
   it('is named when the checkout holds a newer schema version', () => {
-    expect(staleBuildMessage(schemaDir(1, SCHEMA_VERSION + 1))).toMatch(/dist is stale.*npm run build/);
+    expect(staleBuildMessage(schemaDir(1, SCHEMA_VERSION + 1))).toMatch(/dist is stale.*pnpm build/);
   });
 
   it('is silent when versions agree, or there is nothing to compare with', () => {

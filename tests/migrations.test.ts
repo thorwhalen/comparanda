@@ -156,7 +156,6 @@ describe('the package chain, towards SCHEMA_VERSION', () => {
 
     const loose = [
       { type: 'PageSelector', index: -1.5, label: 'iv' },
-      { type: 'PageSelector', index: 2, label: '' },
       { type: 'PageRegionSelector', page: 0.5, rect: { x: 0, y: 0, w: 1, h: 1 } },
     ];
     const fine = [{ type: 'PageSelector', index: 0, label: '1' }, { type: 'PageRegionSelector', page: 3 }];
@@ -172,6 +171,16 @@ describe('the package chain, towards SCHEMA_VERSION', () => {
     ]);
     expect(validateAnalysis(out).ok).toBe(true);
     expect(v4).toEqual(before); // the input is not mutated
+
+    // An empty label beside a good page number: the page stays readable.
+    cell.assertions[0].evidence[0].selectors = [{ type: 'PageSelector', index: 2, label: '' }];
+    const dropped = migrate(v4).document as typeof v4;
+    expect(JSON.stringify(dropped.cells)).toContain('{"type":"PageRegionSelector","page":2}');
+    expect(validateAnalysis(dropped).ok).toBe(true);
+
+    // A non-finite page number was refused by version 4 and stays refused.
+    cell.assertions[0].evidence[0].selectors = [{ type: 'PageRegionSelector', page: Infinity }];
+    expect(validateAnalysis(migrate(v4).document).ok).toBe(false);
 
     // A selector wrong in another way too is left for the validator to name.
     cell.assertions[0].evidence[0].selectors = [{ type: 'PageSelector', index: -1, label: 7 }];
