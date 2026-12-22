@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Does the package, as published, work from a clean machine (#119)? Packs the built tree, installs
 // the tarball into an empty project with none of this repository's files, and runs the README's
-// first example from there: the core on its own, then the view with the one peer it needs.
+// first example's imports and validation from there: the core on its own, then the view with the one peer it needs.
 // Run after `pnpm build`.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';

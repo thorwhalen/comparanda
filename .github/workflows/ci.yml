@@ -52,7 +52,7 @@ jobs:
         # subpath exports at all) is ignored rather than papered over.
         run: pnpm lint:package
 
-      - name: The packed package installs and its first example runs
+      - name: The packed package installs and its imports run
         run: node scripts/check-install.mjs
 
       - name: Core bundle contains no view code
