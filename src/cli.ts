@@ -14,6 +14,7 @@ import { basename, extname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { buildStandalone, MAILING_NOTE } from './build/index.js';
+import { staleBuildMessage } from './build/stale.js';
 import type { Assertion } from './core/schema/values.js';
 
 const USAGE = `usage: comparanda build <analysis.json> [--out <file.html>] [--measure <name>] [--title <text>] [--check browser|static] [--withhold-label <label>]...
@@ -31,6 +32,12 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (command === undefined || command === '--help' || command === '-h') {
     console.log(USAGE);
     return command === undefined ? 1 : 0;
+  }
+  // Both `src/cli.ts` and the built `dist/cli.js` sit one level below `schema/`.
+  const stale = staleBuildMessage(new URL('../schema/', import.meta.url));
+  if (stale !== undefined) {
+    console.error(`comparanda: ${stale}`);
+    return 1;
   }
   if (command !== 'build') {
     console.error(`comparanda: unknown command "${command}".\n${USAGE}`);
