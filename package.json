@@ -1,6 +1,6 @@
 {
   "name": "comparanda",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A schema and a view for structured comparison: alternatives x criteria, with qualified missingness, confidence, evidence links and no default aggregation.",
   "type": "module",
   "license": "Apache-2.0",
