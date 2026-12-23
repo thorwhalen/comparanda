@@ -200,7 +200,7 @@ An analysis is JSON. Its contract is [`schema/comparanda.v5.json`](./schema/comp
 
 ## Status
 
-Implemented and tested: the schema and its validator, the write-path guards, the analyses (dominance, screening, Pugh, agreement, seriation, and the opt-in weighted sum), the matrix view under its accessibility gate, and the standalone build. **The npm release is behind**: 0.1.0 reads schema version 2, and `main` is at version 5, so for documents of versions 3 to 5 (the ones in `examples/` among them) build from a clone (`pnpm install && pnpm build`) until the next release.
+Implemented and tested: the schema and its validator, the write-path guards, the analyses (dominance, screening, Pugh, agreement, seriation, and the opt-in weighted sum), the matrix view under its accessibility gate, and the standalone build. The first npm release, 0.1.0, stops at schema version 2: documents of versions 3 to 5 (the ones in `examples/` among them) need 0.2.0 or later, or a build from a clone (`pnpm install && pnpm build`).
 
 The decisions are in [docs/adr/](./docs/adr/README.md) (indexed by theme), the vocabulary in [docs/domain-model.md](./docs/domain-model.md), and the original brief in [BRIEF.md](./BRIEF.md).
 
