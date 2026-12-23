@@ -6,7 +6,7 @@
 
 - **Immutable:** the `schema-v1` git tag, and the GitHub release of the same name, which carries both artifacts. The emitted `$id` is the tag's raw URL, so the artifact names its own fixed location.
 - **Working copy:** `schema/comparanda.v1.json` and `schema/vocabularies.v1.json` on `main`. A test re-emits both and requires byte-identical output, so the committed copy cannot fall behind the code.
-- **Not yet:** an npm release. The tarball already ships `schema/`, but a first publish claims the package name, which is the owner's call (#119).
+- **On npm:** every release's tarball ships `schema/`; 0.1.0 (2026-11-11) was the first.
 
 Any JSON Schema 2020-12 validator consumes the artifact; `tests/generic-validator.test.ts` proves it with Ajv in strict mode, against every example.
 
@@ -47,7 +47,7 @@ Two pulled-forward fields are exercised by tests rather than by the fixture, del
 
 - **#122**, the working-note correction sweep: docs only, it does not touch the schema, and its own text says to wait for rubricator's ADR renumbering.
 - **#143**, target criteria in `atLeastAsGood` and screening: analysis behaviour over existing fields; it changes no field.
-- **#119**, the first npm publish: the owner's call; the tag and release are the immutable location until then.
+- **#119**, the first npm publish: done with 0.1.0 (2026-11-11); the tag and release stay the immutable location.
 
 ## Version 2 (2026-11-09)
 
